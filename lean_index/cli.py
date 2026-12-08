@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> None:
             for r in rows:
                 print("\t".join("" if v is None else str(v) for v in r))
     elif a.cmd == "stats":
-        for t in ("repos", "files", "decls", "embeddings", "links", "citations"):
+        for t in ("repos", "files", "decls", "embeddings", "module_embeddings", "links", "citations"):
             try:
                 n_rows = con.execute(f"SELECT count(*) FROM {t}").fetchall()[0][0]
             except Exception:  # noqa: BLE001 - a table may not exist yet

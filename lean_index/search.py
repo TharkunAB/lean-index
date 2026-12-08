@@ -55,7 +55,9 @@ def connect(cfg: Config) -> duckdb.DuckDBPyConnection:
     """Open the index read-only."""
     if not cfg.db.exists():
         raise SystemExit(f"no index at {cfg.db}; run `lidx build`")
-    con = duckdb.connect(str(cfg.db), read_only=True)
+    con = duckdb.connect(
+        str(cfg.db), read_only=True, config={"threads": 8, "memory_limit": "6GB"}
+    )
     con.execute("LOAD fts")
     return con
 
@@ -97,8 +99,11 @@ def _filters(repo: str | None, kind: str | None, module: str | None) -> tuple[st
     return (" AND ".join(sql) or "TRUE"), params
 
 
-def _has_embeddings(con: duckdb.DuckDBPyConnection) -> bool:
-    return bool(con.execute("SELECT count(*) > 0 FROM embeddings").fetchall()[0][0])
+def _has_embeddings(con: duckdb.DuckDBPyConnection, table: str = "embeddings") -> bool:
+    try:
+        return bool(con.execute(f"SELECT count(*) > 0 FROM {table}").fetchall()[0][0])
+    except duckdb.CatalogException:
+        return False
 
 
 def search(
@@ -184,11 +189,11 @@ def search_modules(
         [query, *rp],
     ).fetchall()
     lists.append([r[0] for r in rows])
-    if _has_embeddings(con):
+    if _has_embeddings(con, "module_embeddings"):
         vec = embed_query(cfg, query)
         if vec is not None:
             rows = con.execute(
-                f"""SELECT f.module FROM files f JOIN embeddings e ON e.text_hash = f.doc_hash
+                f"""SELECT f.module FROM files f JOIN module_embeddings e ON e.text_hash = f.doc_hash
                     WHERE f.doc_hash <> 0 {rf}
                     ORDER BY array_cosine_similarity(e.vec, ?::FLOAT[{cfg.dims}]) DESC
                     LIMIT {_POOL}""",

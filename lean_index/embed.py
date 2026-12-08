@@ -28,10 +28,11 @@ from .config import Config
 # Note [Embedding job]
 # ~~~~~~~~~~~~~~~~~~~~
 # One ollama server embeds about 100 texts per second, and one server does
-# not run requests in parallel. So the job uses several servers ("streams"):
-# the system server at `cfg.ollama`, plus extra `ollama serve` processes on
-# the next ports that read the same model store. Each stream holds one copy
-# of the model in VRAM.
+# not run requests in parallel. So the job starts several `ollama serve`
+# processes ("streams") on the ports after `cfg.ollama`. They read the same
+# model store. Each stream holds one copy of the model in VRAM. The job does
+# not use the server at `cfg.ollama`, so that queries do not wait behind
+# batches.
 #
 # Resource limits (Matti, 2026-12-08):
 # * Keep at least `--min-free-vram` MiB of VRAM free (default 4096). The job
@@ -52,9 +53,11 @@ from .config import Config
 # of paperlib, then mathlib4, then TauCeti, then the rest of paperlib.
 
 _SHARD_ROWS = 16_384
+_MAX_TRIES = 5
 _PENDING_SQL = """
 WITH done AS (
   SELECT text_hash FROM embeddings
+  UNION ALL SELECT text_hash FROM module_embeddings
   {shards}
 ), pending AS (
   SELECT doc_hash AS text_hash, module AS title, module_doc AS body, 0 AS prio
@@ -199,19 +202,17 @@ def run(
 
     log = cfg.shards.parent / "ollama-embed.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    servers = [_Server(cfg.ollama, None)]
+    servers: list[_Server] = []
     port = int(cfg.ollama.rsplit(":", 1)[1]) + 1
     while len(servers) < streams:
         free, _ = _gpu()
-        if free < min_free_vram + 2048:
+        if free < min_free_vram + 1536:
             print(f"embed: {free} MiB free VRAM; no more streams", file=sys.stderr)
             break
         srv = _start_server(port, models, log)
         _embed(srv, cfg, ["warm up"])
         servers.append(srv)
         port += 1
-    for srv in servers[:1]:
-        _embed(srv, cfg, ["warm up"])
     print(f"embed: {len(servers)} streams, free VRAM {_gpu()[0]} MiB", file=sys.stderr, flush=True)
 
     lock = threading.Lock()
@@ -219,6 +220,7 @@ def run(
     out_v: list[list[float]] = []
     done = [0]
     skipped = [0]
+    fails: dict[int, int] = {}
     paused = threading.Event()
     stop = threading.Event()
 
@@ -242,6 +244,12 @@ def run(
             try:
                 vecs = _embed(srv, cfg, [t for _, t in items])
             except Exception as e:  # noqa: BLE001 - requeue on any server failure
+                with lock:
+                    fails[lo] = fails.get(lo, 0) + 1
+                    give_up = fails[lo] >= _MAX_TRIES
+                if give_up:
+                    print(f"embed: batch {lo}-{hi} failed {_MAX_TRIES} times; skipped", file=sys.stderr)
+                    continue
                 work.put((lo, hi))
                 print(f"embed: {srv.url}: {e!r}; retry", file=sys.stderr, flush=True)
                 time.sleep(10)
@@ -260,7 +268,12 @@ def run(
         t0 = time.time()
         last = 0.0
         while not stop.wait(15):
-            free, temp = _gpu()
+            try:
+                free, temp = _gpu()
+            except (OSError, ValueError, subprocess.SubprocessError) as e:
+                print(f"embed: nvidia-smi failed: {e!r}; pausing", file=sys.stderr, flush=True)
+                paused.set()
+                continue
             if temp > max_temp:
                 paused.set()
             elif paused.is_set():

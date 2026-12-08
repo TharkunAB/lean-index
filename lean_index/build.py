@@ -33,8 +33,11 @@ from .scan import scan
 #   and the file and line range. Proofs are not stored: `lidx show` reads
 #   them from the working tree.
 # * `links` and `citations`: the paperlib literature annotations.
-# * `embeddings`: one vector for each distinct embedding text, keyed by
+# * `embeddings`: one vector for each distinct declaration text, keyed by
 #   `text_hash`. Duplicate statements share one vector.
+# * `module_embeddings`: one vector for each module doc, keyed by
+#   `files.doc_hash`. It is separate so that module docs do not take places
+#   in declaration search.
 #
 # The `fts` extension indexes `decls` (name tokens, doc, statement) and
 # `files` (module doc) for BM25 search.
@@ -60,6 +63,7 @@ CREATE TABLE IF NOT EXISTS decls(
   doc VARCHAR, attrs VARCHAR, modifiers VARCHAR, flags VARCHAR,
   name_tokens VARCHAR, text_hash BIGINT);
 CREATE TABLE IF NOT EXISTS embeddings(text_hash BIGINT, vec FLOAT[256]);
+CREATE TABLE IF NOT EXISTS module_embeddings(text_hash BIGINT, vec FLOAT[256]);
 """
 
 _CAMEL = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+|[^\W\d_]+")
@@ -275,15 +279,31 @@ def load_annotations(con: duckdb.DuckDBPyConnection, root: Path) -> None:
 
 
 def load_embeddings(con: duckdb.DuckDBPyConnection, shard_dir: Path) -> None:
-    """Add new vectors from the embedding shards."""
+    """Add new vectors from the embedding shards and drop unused vectors."""
+    con.execute("DELETE FROM embeddings WHERE text_hash NOT IN (SELECT text_hash FROM decls)")
+    con.execute(
+        """DELETE FROM module_embeddings
+           WHERE text_hash NOT IN (SELECT doc_hash FROM files)"""
+    )
     if not any(shard_dir.glob("*.parquet")):
         return
+    t0 = time.time()
     con.execute(
-        """INSERT INTO embeddings
-           SELECT DISTINCT ON (s.text_hash) s.text_hash, s.vec::FLOAT[256]
-           FROM read_parquet(?) s ANTI JOIN embeddings e USING (text_hash)""",
+        """CREATE TEMP TABLE new_vecs AS
+           SELECT DISTINCT ON (s.text_hash) s.text_hash, s.vec::FLOAT[256] AS vec
+           FROM read_parquet(?) s
+           ANTI JOIN (SELECT text_hash FROM embeddings
+                      UNION ALL SELECT text_hash FROM module_embeddings) e USING (text_hash)""",
         [str(shard_dir / "*.parquet")],
     )
+    con.execute("INSERT INTO embeddings SELECT * FROM new_vecs SEMI JOIN decls USING (text_hash)")
+    con.execute(
+        """INSERT INTO module_embeddings
+           SELECT n.* FROM new_vecs n SEMI JOIN files f ON f.doc_hash = n.text_hash"""
+    )
+    n = (_one(con, "SELECT count(*) FROM new_vecs") or (0,))[0]
+    con.execute("DROP TABLE new_vecs")
+    print(f"embeddings: {n} new vectors in {time.time() - t0:.0f}s", file=sys.stderr)
 
 
 def build_fts(con: duckdb.DuckDBPyConnection) -> None:
