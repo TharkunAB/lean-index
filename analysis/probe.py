@@ -1,6 +1,6 @@
 """Search acceptance check: each probe query must find its target in the top 10.
 
-Usage: python probe.py [hybrid|text|vec]  (run with the lean-index project)
+Usage: python probe.py [hybrid|text|vec]  (run with `uv run` in the repository)
 """
 
 import re

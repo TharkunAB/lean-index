@@ -15,7 +15,7 @@ _HOME = Path(__file__).resolve().parent.parent
 class Config:
     """Settings for the index, the embedding job, and queries."""
 
-    root: Path = field(default_factory=lambda: Path(os.environ.get("LEAN_INDEX_ROOT", _HOME.parent)))
+    root: Path = field(default_factory=lambda: Path(os.environ.get("LEAN_INDEX_ROOT", _HOME)))
     db: Path = field(
         default_factory=lambda: Path(os.environ.get("LEAN_INDEX_DB", _HOME / "data" / "lean.duckdb"))
     )
@@ -32,7 +32,7 @@ class Config:
     def repos(self) -> Iterator[tuple[str, Path]]:
         """Yield `(name, path)` for each Lean git repository under `root`."""
         for d in sorted(self.root.iterdir()):
-            if d.resolve() == _HOME or not (d / ".git").exists():
+            if not (d / ".git").exists():
                 continue
             if (d / "lean-toolchain").exists():
                 yield d.name, d
