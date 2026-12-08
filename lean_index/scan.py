@@ -64,6 +64,10 @@ _DERIVING = re.compile(r"^[ \t]*deriving\b", re.M)
 _SORRY = re.compile(r"\b(?:sorry|admit)\b")
 _TO_ADDITIVE = re.compile(rf"to_(?:additive|dual)(?:\s*\([^)]*\))*\s+({_IDENT})")
 _OPEN = "([{⦃⟨"
+
+# Increase VERSION when a change alters the scan output. `lidx build` then
+# rescans every file (see `_lean_blobs` in build.py).
+VERSION = 2
 _CLOSE = ")]}⦄⟩"
 _MAX_STATEMENT = 1500
 _MAX_DOC = 2000
@@ -224,7 +228,7 @@ def _fields(
             if colon < 0 or (0 <= assign <= colon):
                 continue
             names = [m.group(1)]
-            if rest[:colon].strip() and not rest[:colon].lstrip().startswith(_OPEN):
+            if rest[:colon].strip() and not any(c in rest[:colon] for c in _OPEN):
                 names += rest[:colon].split()
         for nm in names:
             if re.fullmatch(_IDENT, nm):

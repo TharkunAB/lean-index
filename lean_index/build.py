@@ -19,6 +19,7 @@ import duckdb
 import pyarrow as pa
 
 from .config import Config
+from .scan import VERSION as SCAN_VERSION
 from .scan import scan
 
 # Note [Index layout]
@@ -26,8 +27,8 @@ from .scan import scan
 # The index is one DuckDB file with these tables:
 #
 # * `repos`: one row for each indexed repository, with its HEAD commit.
-# * `files`: one row for each `.lean` file, with its git blob id (for
-#   incremental updates) and its module doc.
+# * `files`: one row for each `.lean` file, with its git blob id and the
+#   scanner version (for incremental updates) and its module doc.
 # * `decls`: one row for each declaration, constructor, or field. It holds
 #   the qualified name, the statement without the proof, the doc comment,
 #   and the file and line range. Proofs are not stored: `lidx show` reads
@@ -165,7 +166,7 @@ def _lean_blobs(repo: Path, exclude: re.Pattern[str]) -> dict[str, str]:
     for ln in _git(repo, "ls-tree", "-r", "HEAD", "--format=%(objectname) %(path)").splitlines():
         blob, path = ln.split(" ", 1)
         if path.endswith(".lean") and not exclude.match(path):
-            out[path] = blob
+            out[path] = f"{blob}.{SCAN_VERSION}"
     return out
 
 
