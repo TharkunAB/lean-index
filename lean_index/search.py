@@ -55,8 +55,11 @@ def connect(cfg: Config) -> duckdb.DuckDBPyConnection:
     """Open the index read-only."""
     if not cfg.db.exists():
         raise SystemExit(f"no index at {cfg.db}; run `lidx build`")
+    # A small buffer is enough: the vector scan streams the file, and the OS
+    # page cache keeps the file for all query processes. A 1 GB limit gives
+    # about 1.1 GB RSS and the same speed as 6 GB (6.3M vectors, 2026-12-08).
     con = duckdb.connect(
-        str(cfg.db), read_only=True, config={"threads": 8, "memory_limit": "6GB"}
+        str(cfg.db), read_only=True, config={"threads": 8, "memory_limit": "1GB"}
     )
     con.execute("LOAD fts")
     return con
