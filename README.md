@@ -100,7 +100,7 @@ Top-level test, script and doc directories are skipped.
 
 ## Check the search
 
-`tests/probe.py` is the acceptance check for search. Each of its 20 queries
+`tests/probe.py` is the acceptance check for search. Each of its 25 queries
 must find its target in the top 10.
 
 ```sh

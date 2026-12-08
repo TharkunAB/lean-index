@@ -28,7 +28,7 @@ This repository holds `lidx`, a search index over Lean 4 and Agda libraries.
    - build it: `lidx build` (about 4 to 8 minutes, peak RAM about 16 GB),
      then `lidx embed` (many hours on one GPU; it can stop and restart).
 5. Check: `lidx stats`, then `uv run python tests/probe.py hybrid`. The
-   probe must find at least 19 of 20 known pairs in the top 10.
+   probe must find at least 24 of 25 known pairs in the top 10.
 6. Make the skill available to agents. Link `skill/` as
    `~/.claude/skills/lean-index` and as `~/.codex/skills/lean-index`.
 

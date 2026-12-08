@@ -7,7 +7,7 @@ combinatory completeness of S and K combinators	ski|combinat
 pure type system typing rules	puretypesystem
 BCKW combinatory algebra	bckw
 accessibility predicate and well-founded induction	acc|wellfounded
-Knaster-Tarski least fixed point of a monotone map on a complete lattice	fixedpoint|lfp
+Knaster-Tarski least fixed point of a monotone map on a complete lattice	fixed.?point|lfp
 Kleene fixed point theorem for omega-continuous functions	omegacompletepartialorder|omegacontinuous|kleene
 Yoneda lemma	yoneda
 Newman's lemma: local confluence and termination imply confluence	newman
@@ -18,3 +18,8 @@ reducibility candidates logical relation for normalization	reducib|candidate|log
 abstract machine for call-by-need evaluation	abstractmachine|need|krivine
 intersection types characterize strong normalization	intersection
 Kleene realizability	realiz
+fundamental lemma of the reducibility logical relation for Martin-Löf type theory	logicalrelation/fundamental
+soundness of erasure extraction in a graded type theory with usage modalities	graded/erasure
+category with families: contexts, substitutions, types and terms	cwf|categorywithfamilies
+univalence: the map from paths between types to equivalences is an equivalence	univalence
+scope-safe generic syntax with binding and its traversal semantics	generic/(syntax|semantics)
