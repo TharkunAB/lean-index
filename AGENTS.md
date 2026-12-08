@@ -13,7 +13,7 @@ This repository holds `lidx`, a search index over six Lean 4 libraries.
 | `skill/SKILL.md` | The skill for agents that use the index. |
 | `mathlib4/`, `TauCeti/`, `cslib/`, `cslib-frontier/`, `paperlib/`, `cryptids/` | The Lean libraries (git submodules). |
 | `data/` | The index (`lean.duckdb`) and the embedding shards (`emb/`). Not tracked. |
-| `analysis/` | The search acceptance check (`probe.py`, `probes.tsv`). |
+| `tests/` | The search acceptance check (`probe.py`, `probes.tsv`). |
 
 ## Set up
 
@@ -26,7 +26,7 @@ This repository holds `lidx`, a search index over six Lean 4 libraries.
    - copy an existing `data/` directory (about 17 GB with the shards), or
    - build it: `lidx build` (about 4 to 8 minutes, peak RAM about 16 GB),
      then `lidx embed` (many hours on one GPU; it can stop and restart).
-5. Check: `lidx stats`, then `uv run python analysis/probe.py hybrid`. The
+5. Check: `lidx stats`, then `uv run python tests/probe.py hybrid`. The
    probe must find at least 19 of 20 known pairs in the top 10.
 6. Make the skill available to agents. Link `skill/` as
    `~/.claude/skills/lean-index` and as `~/.codex/skills/lean-index`.

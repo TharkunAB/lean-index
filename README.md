@@ -91,9 +91,9 @@ Top-level test, script and doc directories are skipped.
 
 ## Check the search
 
-`analysis/probe.py` is the acceptance check for search. Each of its 20 queries
+`tests/probe.py` is the acceptance check for search. Each of its 20 queries
 must find its target in the top 10.
 
 ```sh
-uv run python analysis/probe.py hybrid
+uv run python tests/probe.py hybrid
 ```
