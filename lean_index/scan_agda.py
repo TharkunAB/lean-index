@@ -45,7 +45,7 @@ from .scan import Decl, FileScan
 #   literate file, the first declaration of a code block also gets the prose
 #   paragraph just before the block.
 
-VERSION = 1
+VERSION = 2
 
 _MAX_STATEMENT = 1500
 _MAX_DOC = 2000
@@ -387,7 +387,7 @@ class _Scanner:
             if kw == "module":
                 if " = " in f" {body} " and not opens:
                     return end + 1
-                if not self.top_module and len(self.stack) == 1:
+                if not self.top_module and len(self.stack) == 1 and name != "_":
                     self.top_module = name
                     self.close_regions(i - 1, 1)
                     self.stack[0] = _Block(col=None, opener=-1, kind="def", prefix=())
