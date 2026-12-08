@@ -40,16 +40,13 @@ lidx --json s ...                                 # JSON output
 ```
 
 `search` queries ollama for the query vector. If ollama does not answer, it
-uses name and BM25 matches only. While `lidx embed` runs, set
-`LEAN_INDEX_OLLAMA=http://127.0.0.1:11435`: the query then uses the model that
-the job already loaded, and the system server does not load a second copy into
-VRAM.
+uses name and BM25 matches only.
 
 ## Update
 
 ```sh
 lidx build        # rescan the files whose git blob changed; reload annotations
-lidx embed        # embed the new texts with ollama (long-running), then build
+lidx embed        # embed the new texts (long-running), then build
 ```
 
 `build` takes about 4 to 8 minutes from scratch (peak RAM about 16 GB) and
@@ -57,7 +54,9 @@ seconds when little changed. A
 build writes a copy of the index and renames it over the live file. Queries can
 run during a build. `embed` writes Parquet shards to `data/emb/` and can be
 stopped and started again: send SIGTERM to its Python process (not to the
-Pueue wrapper), and it writes the current shard and stops its ollama servers.
+Pueue wrapper), and it writes the current shard and stops its server. The job
+runs the `llama-server` that ollama bundles, on the model file in the ollama
+store, because `ollama serve` embeds one text at a time.
 Its resource limits are in `lean_index/embed.py` (see `Note [Embedding job]`).
 
 ## Tables

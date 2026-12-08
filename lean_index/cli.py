@@ -81,8 +81,9 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("repos", nargs="*", help="only these repositories")
     b.add_argument("-j", "--workers", type=int, default=8)
 
-    e = sub.add_parser("embed", help="embed pending texts with ollama (long-running)")
-    e.add_argument("--streams", type=int, default=3, help="ollama servers to use")
+    e = sub.add_parser("embed", help="embed pending texts with ollama's llama-server (long-running)")
+    e.add_argument("--slots", type=int, default=16, help="texts that the server embeds at once")
+    e.add_argument("--workers", type=int, default=4, help="concurrent requests")
     e.add_argument("--batch", type=int, default=64)
     e.add_argument("--limit", type=int)
     e.add_argument("--min-free-vram", type=int, default=4096, help="MiB of VRAM to keep free")
@@ -101,7 +102,7 @@ def main(argv: list[str] | None = None) -> None:
         from .build import build
         from .embed import run
 
-        if run(cfg, a.streams, a.batch, a.limit, a.min_free_vram, a.max_temp, a.models) and not a.no_load:
+        if run(cfg, a.slots, a.workers, a.batch, a.limit, a.min_free_vram, a.max_temp, a.models) and not a.no_load:
             build(cfg, [], 4)
         return
 

@@ -1,4 +1,4 @@
-"""Embed the pending texts of the index with ollama.
+"""Embed the pending texts of the index with ollama's llama-server.
 
 See Note [Embedding job].
 """
@@ -8,15 +8,16 @@ from __future__ import annotations
 import json
 import os
 import queue
+import shutil
 import signal
 import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 from types import FrameType
+from typing import Any, cast
 
 import duckdb
 import pyarrow as pa
@@ -27,25 +28,31 @@ from .config import Config
 
 # Note [Embedding job]
 # ~~~~~~~~~~~~~~~~~~~~
-# One ollama server embeds about 100 texts per second, and one server does
-# not run requests in parallel. So the job starts several `ollama serve`
-# processes ("streams") on the ports after `cfg.ollama`. They read the same
-# model store. Each stream holds one copy of the model in VRAM. The job does
-# not use the server at `cfg.ollama`, so that queries do not wait behind
-# batches.
+# `ollama serve` runs an embedding-only model with one sequence per forward
+# pass (it starts its runner with `-np 1`), so one server embeds about 30
+# Lean texts per second. The job therefore starts the runner that ollama
+# bundles, `llama-server`, by itself, on the port after `cfg.ollama`:
+# * the model file is the GGUF blob of `cfg.model` in the ollama store;
+# * `-np` slots (default 16) let one forward pass embed many texts;
+# * the slots have 2048 tokens each, as ollama's runner has;
+# * the audio projector of the model is not loaded.
+# This embeds about 525 texts per second in about 600 MiB of VRAM. Its
+# vectors agree with those of ollama's `/api/embed` (cosine at least 0.9998
+# on a sample), so queries still go to the ollama server at `cfg.ollama`.
+# The job truncates each vector to `cfg.dims` and normalizes it, as ollama
+# does for `dimensions`.
 #
 # Resource limits (Matti, 2026-12-08):
 # * Keep at least `--min-free-vram` MiB of VRAM free (default 4096). The job
-#   starts an extra server only if enough VRAM stays free. If free VRAM
-#   falls below the limit during the run, the job stops its newest extra
-#   server.
+#   does not start if less than that plus 1024 MiB is free. If free VRAM
+#   falls below the limit during the run, the job stops.
 # * Pause while the GPU is hotter than `--max-temp` degrees C.
 #
 # The job reads the pending texts from the live index (read-only) and
 # writes vectors to Parquet shards in `cfg.shards`. It never writes the
 # index. A shard is written to a temporary name and then renamed, so a kill
-# loses at most one unwritten shard. SIGTERM (for example `pueue kill`)
-# writes the current shard and stops the extra servers. A restart skips
+# loses at most one unwritten shard. SIGTERM to the Python process writes
+# the current shard and stops the server. A restart skips
 # every hash that a shard or the index already holds. `lidx build` loads
 # the shards into the index.
 #
@@ -105,60 +112,58 @@ def _post(url: str, body: dict[str, object], timeout: float) -> dict[str, object
         return out
 
 
-class _Server:
-    """One ollama endpoint, and its process if the job started it."""
-
-    def __init__(self, url: str, proc: subprocess.Popen[bytes] | None) -> None:
-        self.url = url
-        self.proc = proc
-        self.alive = True
-
-    def stop(self) -> None:
-        self.alive = False
-        if self.proc is not None:
-            self.proc.terminate()
-            try:
-                self.proc.wait(10)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
+def _model_file(models: Path, model: str) -> Path:
+    """Return the GGUF blob of an ollama model such as `name:tag`."""
+    name, _, tag = model.partition(":")
+    manifest = models / "manifests/registry.ollama.ai/library" / name / (tag or "latest")
+    layers: list[dict[str, str]] = json.loads(manifest.read_text())["layers"]
+    digest = next(x["digest"] for x in layers if x["mediaType"] == "application/vnd.ollama.image.model")
+    return models / "blobs" / digest.replace(":", "-")
 
 
-def _start_server(port: int, models: str, log: Path) -> _Server:
+def _start_server(cfg: Config, models: Path, slots: int, log: Path) -> subprocess.Popen[bytes]:
+    """Start ollama's bundled llama-server and wait until it is ready."""
+    ollama = shutil.which("ollama")
+    if ollama is None:
+        raise RuntimeError("ollama is not on PATH")
+    lib = Path(ollama).resolve().parent.parent / "lib/ollama"
+    cuda = sorted(lib.glob("cuda_v*/libggml-cuda.so"))[-1]
     env = os.environ | {
-        "OLLAMA_HOST": f"127.0.0.1:{port}",
-        "OLLAMA_MODELS": models,
-        "OLLAMA_NUM_PARALLEL": "1",
-        "OLLAMA_NOPRUNE": "1",
-        "OLLAMA_KEEP_ALIVE": "2h",
+        "LD_LIBRARY_PATH": f"{lib}:{cuda.parent}",
+        "GGML_BACKEND_PATH": str(cuda),
+        "CUDA_VISIBLE_DEVICES": "0",
     }
+    port = int(cfg.ollama.rsplit(":", 1)[1]) + 1
+    args = [
+        str(lib / "llama-server"),
+        *("--model", str(_model_file(models, cfg.model))),
+        *("--host", "127.0.0.1", "--port", str(port)),
+        *("--no-webui", "--offline", "--embedding", "--flash-attn", "auto"),
+        *("-np", str(slots), "-c", str(2048 * slots), "-b", "2048", "-ub", "2048"),
+    ]
     with log.open("ab") as fh:
-        proc = subprocess.Popen(
-            ["ollama", "serve"], env=env, stdout=fh, stderr=fh, start_new_session=True
-        )
-    url = f"http://127.0.0.1:{port}"
-    for _ in range(60):
+        proc = subprocess.Popen(args, env=env, stdout=fh, stderr=fh, start_new_session=True)
+    for _ in range(120):
         try:
-            _post(f"{url}/api/show", {"model": "none"}, 2)
-        except urllib.error.HTTPError:
-            return _Server(url, proc)
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2):
+                return proc
         except OSError:
+            if proc.poll() is not None:
+                break
             time.sleep(0.5)
     proc.kill()
-    raise RuntimeError(f"ollama on port {port} did not start")
+    raise RuntimeError(f"llama-server on port {port} did not start; see {log}")
 
 
-def _embed(server: _Server, cfg: Config, texts: list[str]) -> list[list[float]]:
-    body: dict[str, object] = {
-        "model": cfg.model,
-        "input": texts,
-        "dimensions": cfg.dims,
-        "options": {"num_ctx": 512},
-        "keep_alive": "2h",
-    }
-    out = _post(f"{server.url}/api/embed", body, 600)
-    vecs = out["embeddings"]
-    assert isinstance(vecs, list)
-    return vecs  # pyright: ignore[reportUnknownVariableType]
+def _embed(url: str, dims: int, texts: list[str]) -> list[list[float]]:
+    out = _post(f"{url}/v1/embeddings", {"input": texts}, 600)
+    data = cast(list[dict[str, Any]], out["data"])
+    vecs: list[list[float]] = []
+    for d in sorted(data, key=lambda d: int(d["index"])):
+        v = cast(list[float], d["embedding"])[:dims]
+        n = sum(x * x for x in v) ** 0.5
+        vecs.append([x / n for x in v])
+    return vecs
 
 
 def _write_shard(cfg: Config, hashes: list[int], vecs: list[list[float]]) -> None:
@@ -176,7 +181,8 @@ def _write_shard(cfg: Config, hashes: list[int], vecs: list[list[float]]) -> Non
 
 def run(
     cfg: Config,
-    streams: int,
+    slots: int,
+    workers: int,
     batch: int,
     limit: int | None,
     min_free_vram: int,
@@ -202,20 +208,15 @@ def run(
         work.put((i, min(i + batch, total)))
     signal.signal(signal.SIGTERM, _on_sigterm)
 
-    log = cfg.shards.parent / "ollama-embed.log"
+    free, _ = _gpu()
+    if free < min_free_vram + 1024:
+        print(f"embed: only {free} MiB free VRAM; not starting", file=sys.stderr)
+        return 0
+    log = cfg.shards.parent / "llama-server.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    servers: list[_Server] = []
-    port = int(cfg.ollama.rsplit(":", 1)[1]) + 1
-    while len(servers) < streams:
-        free, _ = _gpu()
-        if free < min_free_vram + 1536:
-            print(f"embed: {free} MiB free VRAM; no more streams", file=sys.stderr)
-            break
-        srv = _start_server(port, models, log)
-        _embed(srv, cfg, ["warm up"])
-        servers.append(srv)
-        port += 1
-    print(f"embed: {len(servers)} streams, free VRAM {_gpu()[0]} MiB", file=sys.stderr, flush=True)
+    proc = _start_server(cfg, Path(models), slots, log)
+    url = f"http://127.0.0.1:{int(cfg.ollama.rsplit(':', 1)[1]) + 1}"
+    print(f"embed: {slots} slots, {workers} workers, free VRAM {_gpu()[0]} MiB", file=sys.stderr, flush=True)
 
     lock = threading.Lock()
     out_h: list[int] = []
@@ -233,8 +234,8 @@ def run(
                 out_h.clear()
                 out_v.clear()
 
-    def worker(srv: _Server) -> None:
-        while srv.alive and not stop.is_set():
+    def worker() -> None:
+        while not stop.is_set():
             if paused.is_set():
                 time.sleep(5)
                 continue
@@ -244,7 +245,7 @@ def run(
                 return
             items = [(int(h), embed_text(t or "", b or "")) for h, t, b, _ in rows[lo:hi]]
             try:
-                vecs = _embed(srv, cfg, [t for _, t in items])
+                vecs = _embed(url, cfg.dims, [t for _, t in items])
             except Exception as e:  # noqa: BLE001 - requeue on any server failure
                 with lock:
                     fails[lo] = fails.get(lo, 0) + 1
@@ -253,7 +254,7 @@ def run(
                     print(f"embed: batch {lo}-{hi} failed {_MAX_TRIES} times; skipped", file=sys.stderr)
                     continue
                 work.put((lo, hi))
-                print(f"embed: {srv.url}: {e!r}; retry", file=sys.stderr, flush=True)
+                print(f"embed: {e!r}; retry", file=sys.stderr, flush=True)
                 time.sleep(10)
                 continue
             with lock:
@@ -280,10 +281,9 @@ def run(
                 paused.set()
             elif paused.is_set():
                 paused.clear()
-            extra = [s for s in servers if s.proc is not None and s.alive]
-            if free < min_free_vram and extra:
-                print(f"embed: {free} MiB free VRAM; stopping {extra[-1].url}", file=sys.stderr)
-                extra[-1].stop()
+            if free < min_free_vram or proc.poll() is not None:
+                print(f"embed: {free} MiB free VRAM, server exit {proc.poll()}; stopping", file=sys.stderr)
+                stop.set()
             if time.time() - last >= 60:
                 last = time.time()
                 rate = done[0] / max(time.time() - t0, 1)
@@ -297,7 +297,7 @@ def run(
 
     mon = threading.Thread(target=monitor, daemon=True)
     mon.start()
-    threads = [threading.Thread(target=worker, args=(s,)) for s in servers]
+    threads = [threading.Thread(target=worker) for _ in range(workers)]
     try:
         for t in threads:
             t.start()
@@ -306,9 +306,11 @@ def run(
     finally:
         stop.set()
         flush(True)
-        for s in servers:
-            if s.proc is not None:
-                s.stop()
+        proc.terminate()
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
     if skipped[0]:
         print(f"embed: skipped {skipped[0]} texts whose hash changed", file=sys.stderr)
     print(f"embed: wrote {done[0] - skipped[0]} vectors", file=sys.stderr, flush=True)
