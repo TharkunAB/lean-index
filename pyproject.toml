@@ -1,0 +1,23 @@
+[project]
+name = "lean-index"
+version = "0.1.0"
+description = "Text-only search index over Lean 4 libraries: DuckDB full-text and vector search"
+requires-python = ">=3.12"
+dependencies = ["duckdb>=1.4", "pyarrow>=18"]
+
+[project.scripts]
+lidx = "lean_index.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pyright]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[dependency-groups]
+dev = [
+    "pyarrow-stubs>=20.0.0.20260819",
+]
