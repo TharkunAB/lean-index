@@ -56,3 +56,99 @@
 	path = lean-rz
 	url = https://github.com/TOTBWF/lean-rz.git
 	shallow = true
+[submodule "agda/agda-stdlib"]
+	path = agda/agda-stdlib
+	url = https://github.com/agda/agda-stdlib.git
+	shallow = true
+[submodule "agda/agda-categories"]
+	path = agda/agda-categories
+	url = https://github.com/agda/agda-categories.git
+	shallow = true
+[submodule "agda/cubical"]
+	path = agda/cubical
+	url = https://github.com/agda/cubical.git
+	shallow = true
+[submodule "agda/1lab"]
+	path = agda/1lab
+	url = https://github.com/the1lab/1lab.git
+	shallow = true
+[submodule "agda/agda-unimath"]
+	path = agda/agda-unimath
+	url = https://github.com/UniMath/agda-unimath.git
+	shallow = true
+[submodule "agda/TypeTopology"]
+	path = agda/TypeTopology
+	url = https://github.com/martinescardo/TypeTopology.git
+	shallow = true
+[submodule "agda/generic-syntax"]
+	path = agda/generic-syntax
+	url = https://github.com/gallais/generic-syntax.git
+	shallow = true
+[submodule "agda/generic-lr"]
+	path = agda/generic-lr
+	url = https://github.com/laMudri/generic-lr.git
+	shallow = true
+[submodule "agda/plutus"]
+	path = agda/plutus
+	url = https://github.com/IntersectMBO/plutus.git
+	shallow = true
+[submodule "agda/graded-type-theory"]
+	path = agda/graded-type-theory
+	url = https://github.com/graded-type-theory/graded-type-theory.git
+	shallow = true
+[submodule "agda/logrel-mltt"]
+	path = agda/logrel-mltt
+	url = https://github.com/mr-ohman/logrel-mltt.git
+	shallow = true
+[submodule "agda/stlc-nbe"]
+	path = agda/stlc-nbe
+	url = https://github.com/AndrasKovacs/stlc-nbe.git
+	shallow = true
+[submodule "agda/system-f-omega"]
+	path = agda/system-f-omega
+	url = https://github.com/AndrasKovacs/system-f-omega.git
+	shallow = true
+[submodule "agda/agda2hs"]
+	path = agda/agda2hs
+	url = https://github.com/agda/agda2hs.git
+	shallow = true
+[submodule "agda/plfa"]
+	path = agda/plfa
+	url = https://github.com/plfa/plfa.github.io.git
+	shallow = true
+[submodule "agda/agda-calf"]
+	path = agda/agda-calf
+	url = https://github.com/calfproject/agda-calf.git
+	shallow = true
+[submodule "agda/system-f-agda"]
+	path = agda/system-f-agda
+	url = https://github.com/sstucki/system-f-agda.git
+	shallow = true
+[submodule "agda/system-f-omega-agda"]
+	path = agda/system-f-omega-agda
+	url = https://github.com/ollef/system-f-omega-agda.git
+	shallow = true
+[submodule "agda/nbe-mltt-wes"]
+	path = agda/nbe-mltt-wes
+	url = https://github.com/fsestini/nbe-mltt-wes.git
+	shallow = true
+[submodule "agda/agda-sizedIO"]
+	path = agda/agda-sizedIO
+	url = https://github.com/gallais/agda-sizedIO.git
+	shallow = true
+[submodule "agda/msc-thesis-code"]
+	path = agda/msc-thesis-code
+	url = https://github.com/JLimperg/msc-thesis-code.git
+	shallow = true
+[submodule "agda/cwfs-superhands"]
+	path = agda/cwfs-superhands
+	url = https://github.com/superhaNds/cwfs.git
+	shallow = true
+[submodule "agda/CwF-jaycech3n"]
+	path = agda/CwF-jaycech3n
+	url = https://github.com/jaycech3n/CwF.git
+	shallow = true
+[submodule "agda/cwfs-dickinson"]
+	path = agda/cwfs-dickinson
+	url = https://github.com/ben-dickinson01/cwfs.git
+	shallow = true
