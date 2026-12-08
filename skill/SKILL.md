@@ -1,6 +1,6 @@
 ---
 name: lean-index
-description: Search the local Lean 4 libraries (mathlib4, TauCeti, cslib, cslib-frontier, paperlib, cryptids under ~/Code/Lean) for theorems, definitions, structures and their literature references with the `lidx` CLI. Use when you need a Lean formalization of a concept, want to compare a definition with a Lean one, or need a declaration's source or citations. Do not grep the Lean repositories directly.
+description: Search the local Lean 4 libraries (mathlib4, TauCeti, cslib, cslib-frontier, paperlib, cryptids under ~/Code/Lean) for theorems, definitions, structures and their literature references with the `lidx` CLI. Use when you need a Lean formalization of a concept, want to compare a definition with a Lean one, look for Lean references for the concepts of a code base (any language), or need a declaration's source or citations. Do not grep the Lean repositories directly.
 ---
 
 # lean-index (`lidx`)
@@ -44,3 +44,35 @@ you need: `show` prints whole proofs.
   search still find it.
 - Paperlib content is AI-generated and less curated than Mathlib. Check
   statements before you rely on them.
+
+## Find Lean references for a code base
+
+Use this method when you read a code base (in any language) and want the Lean
+formalizations of its concepts: to reuse a proof, to check a definition for a
+missing law, or to find the literature.
+
+1. List the concepts. Take the definitions that carry the design: types,
+   laws, judgments, main theorems. Skip helpers.
+2. For each concept, search in the words of a doc comment, not with the
+   identifier only. The ranking uses the meaning of the text:
+   - `lidx s <one-sentence description of the concept>`;
+   - `lidx n '*Name*'` when you know the usual name (`ChurchRosser`,
+     `Sieve`, `GrothendieckTopology`);
+   - `lidx s --modules <topic>` to find the module that develops a topic;
+   - translate your terms into Lean's terms (for example "right ideal of
+     arrows" into "sieve", "renaming" into "thinning" or "order embedding").
+3. Read before you claim a match: `lidx show <name>` for the definition,
+   `lidx mod <Module>` for the context. Compare the fields and the laws, not
+   the names.
+4. Check the source:
+   - prefer mathlib4 and TauCeti (curated) to paperlib (AI-generated);
+   - a `megatheorem`, `sorry` or `axiom` flag means "stated, not proved";
+   - `lidx refs <decl or module>` gives the paperlib literature.
+5. Report each match with: your definition (file and line), the Lean
+   declaration (`repo:path:line` and name), the relation (same notion,
+   stronger, weaker, different), and what to take (a proof idea, a missing
+   law, a reference). Say "not found" with the queries that you tried.
+
+A search with no good hit is also a result. The libraries do not contain
+everything; for example, they have no strong normalization proof for
+System F (checked 2026-12-08).
