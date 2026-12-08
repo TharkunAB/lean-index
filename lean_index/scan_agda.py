@@ -23,7 +23,9 @@ from .scan import Decl, FileScan
 # * A layout keyword (`where`, `postulate`, `field`, `private`, `abstract`,
 #   `mutual`, `instance`, `variable`, `macro`, `opaque`) opens a block. The
 #   block column is the column of the next token, as in Agda.
-# * A signature `x y : A` is a declaration only when it starts at the column
+# * A signature is `x y : A`, or a line of names whose next line starts with
+#   `:`. Names may contain `[` and `]`, as in `_[_]`.
+# * A signature is a declaration only when it starts at the column
 #   of a block that holds declarations: the file, a module, a `private` or
 #   similar block, a `postulate`, a `data` or `record` body, or a `field`
 #   block. A `where` after a definition clause opens no such block, so its
@@ -35,7 +37,8 @@ from .scan import Decl, FileScan
 #   `constructor`), an `instance` block gives `instance`, and a pattern
 #   synonym gives `pattern`.
 # * Names are qualified with nested module, `data` and `record` names. The
-#   top-level module name is the module of the file, not part of the name.
+#   scanner returns the top-level module name separately; the builder puts it
+#   in front of every name.
 # * A declaration region ends at the next declaration of its block, or at the
 #   end of the block. Clauses of a mixfix operator stay in the region.
 # * A doc is the run of `--` comment lines just above a signature. In a
@@ -64,8 +67,9 @@ _HEADER = re.compile(r"(?:module|data|record)\s+(?P<name>[^\s(){}]+)")
 _PATTERN = re.compile(r"pattern[ \t]+(?P<name>[^\s(){}]+)")
 _WHERE_END = re.compile(r"(?:^|\s)where\s*$")
 _CTOR = re.compile(r"constructor[ \t]+(?P<names>[^\n]+)")
-_IDENT = r"[^\s(){}\[\];\"@.:][^\s(){}\[\];\"@]*"
+_IDENT = r"[^\s(){};\"@.:][^\s(){};\"@]*"
 _SIG = re.compile(rf"(?:(?:@\S+|\.)[ \t]*)*(?P<names>{_IDENT}(?:[ \t]+{_IDENT})*)[ \t]+:(?=[ \t]|$)")
+_NAMES_ONLY = re.compile(rf"(?:(?:@\S+|\.)[ \t]*)*(?P<names>{_IDENT}(?:[ \t]+{_IDENT})*)[ \t]*$")
 _KEYWORDS = frozenset(
     "module data record where let in do with rewrite postulate field private abstract mutual "
     "instance variable macro opaque pattern constructor open import public tactic forall "
@@ -246,9 +250,9 @@ def _type_colon(text: str) -> int:
     """Return the offset of the first ` : ` at bracket depth 0, or -1."""
     depth = 0
     for k, c in enumerate(text):
-        if c in "({[":
+        if c in "({":
             depth += 1
-        elif c in ")}]":
+        elif c in ")}":
             depth -= 1
         elif (
             c == ":"
@@ -332,6 +336,15 @@ class _Scanner:
                 return k
         return last
 
+    def colon_next(self, i: int, col: int) -> bool:
+        """Return whether the next code line is deeper than `col` and starts with `:`."""
+        for k in range(i + 1, len(self.code)):
+            s = self.code[k]
+            if not s.strip():
+                continue
+            return self.mask[k] and len(s) - len(s.lstrip(" ")) > col and s.lstrip().startswith(": ")
+        return False
+
     def text(self, i: int, j: int, col: int) -> str:
         return "\n".join(self.code[k][col:] if k == i else self.code[k] for k in range(i, j + 1))
 
@@ -411,7 +424,9 @@ class _Scanner:
             return i + 1
 
         m = _SIG.match(s)
-        if m and _type_colon(s) == m.end() - 1:
+        if not (m and _type_colon(s) == m.end() - 1):
+            m = _NAMES_ONLY.match(s) if self.colon_next(i, col) else None
+        if m:
             toks = [t.strip("⦃⦄") for t in m.group("names").split() if t != "overlap"]
             toks = [t for t in toks if t]
             names = [x for x in toks if x not in _KEYWORDS and x != "_"]

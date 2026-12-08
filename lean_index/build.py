@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 import duckdb
@@ -20,9 +21,9 @@ import pyarrow as pa
 
 from .config import Config
 from .scan import VERSION as SCAN_VERSION
+from .scan import FileScan, scan
 from .scan_agda import VERSION as AGDA_SCAN_VERSION
 from .scan_agda import scan as scan_agda
-from .scan import scan
 
 # Note [Index layout]
 # ~~~~~~~~~~~~~~~~~~~
@@ -124,6 +125,9 @@ def _scan_file(job: tuple[str, Path, str, str]) -> tuple[FileRow, list[DeclRow]]
         res, top = scan_agda(text, path)
         stem = next(path.removesuffix(e) for e in _AGDA_EXTS if path.endswith(e))
         module = top or stem.replace("/", ".")
+        # Agda names are qualified with the module, as Agda's own qualified names
+        # are, so that they rank like the namespaced Lean names.
+        res = FileScan(res.module_doc, [replace(d, name=f"{module}.{d.name}") for d in res.decls])
     doc_hash = text_hash(embed_text(module, res.module_doc)) if res.module_doc else 0
     rows: list[DeclRow] = []
     for d in res.decls:
