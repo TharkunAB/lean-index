@@ -140,6 +140,7 @@ def _start_server(cfg: Config, models: Path, slots: int, log: Path) -> subproces
         *("--host", "127.0.0.1", "--port", str(port)),
         *("--no-webui", "--offline", "--embedding", "--flash-attn", "auto"),
         *("-np", str(slots), "-c", str(2048 * slots), "-b", "2048", "-ub", "2048"),
+        *("-lv", "2"),  # warnings and errors only: info lines gave 1.5 GB in 3 hours
     ]
     with log.open("ab") as fh:
         proc = subprocess.Popen(args, env=env, stdout=fh, stderr=fh, start_new_session=True)
