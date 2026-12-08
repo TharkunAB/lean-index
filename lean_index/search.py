@@ -132,9 +132,9 @@ def search(
     q = query.strip()
     if " " not in q and mode != "vec":
         rows = con.execute(
-            f"""SELECT id FROM decls d WHERE {where} AND (d.name = ? OR d.name LIKE ?)
+            f"""SELECT id FROM decls d WHERE {where} AND (d.name = ? OR ends_with(d.name, ?))
                 ORDER BY d.name = ? DESC, length(d.name) LIMIT {_POOL}""",
-            [*params, q, "%." + q, q],
+            [*params, q, "." + q, q],
         ).fetchall()
         lists.append([r[0] for r in rows])
     if mode in ("hybrid", "text"):
@@ -228,9 +228,10 @@ def search_modules(
 def lookup(con: duckdb.DuckDBPyConnection, pattern: str, k: int = 20) -> list[Hit]:
     """Find declarations by name: exact, `.suffix`, or a glob with `*`."""
     if "*" in pattern or "%" in pattern:
-        cond, params = "name ILIKE ?", [pattern.replace("*", "%")]
+        glob = pattern.replace("\\", "\\\\").replace("_", "\\_").replace("*", "%")
+        cond, params = "name ILIKE ? ESCAPE '\\'", [glob]
     else:
-        cond, params = "(name = ? OR name LIKE ?)", [pattern, "%." + pattern]
+        cond, params = "(name = ? OR ends_with(name, ?))", [pattern, "." + pattern]
     rows = con.execute(
         f"""SELECT id, repo, path, line, kind, name, statement, flags,
                    count(*) OVER (PARTITION BY text_hash) AS copies, text_hash
@@ -251,8 +252,8 @@ def resolve(con: duckdb.DuckDBPyConnection, ident: str) -> tuple[str, str, int, 
     else:
         rows = con.execute(
             """SELECT repo, path, line, end_line, doc FROM decls
-               WHERE name = ? OR name LIKE ? ORDER BY name = ? DESC, length(name), id LIMIT 1""",
-            [ident, "%." + ident, ident],
+               WHERE name = ? OR ends_with(name, ?) ORDER BY name = ? DESC, length(name), id LIMIT 1""",
+            [ident, "." + ident, ident],
         ).fetchall()
     return rows[0] if rows else None
 
@@ -291,9 +292,9 @@ def refs(con: duckdb.DuckDBPyConnection, ident: str, k: int = 20) -> list[tuple[
         f"""SELECT coalesce(l.decl, l.module), l.role, l.relation, c.title, c.authors,
                    CAST(c.year AS VARCHAR), coalesce(c.arxiv, c.doi, c.uri), l.note
             FROM links l LEFT JOIN citations c USING (cite_key)
-            WHERE l.decl = ? OR l.decl LIKE ? OR (l.decl IS NULL AND l.module = ?)
+            WHERE l.decl = ? OR ends_with(l.decl, ?) OR (l.decl IS NULL AND l.module = ?)
             LIMIT {k}""",
-        [ident, "%." + ident, ident],
+        [ident, "." + ident, ident],
     ).fetchall()
     return [tuple("" if v is None else str(v) for v in r) for r in rows]
 
