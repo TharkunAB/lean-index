@@ -44,3 +44,6 @@ you need: `show` prints whole proofs.
   search still find it.
 - Paperlib content is AI-generated and less curated than Mathlib. Check
   statements before you rely on them.
+- While an embedding job runs (`pueue status` shows `lean-index-embed`), run
+  queries with `LEAN_INDEX_OLLAMA=http://127.0.0.1:11435` so that they do not
+  load a second model copy into VRAM.

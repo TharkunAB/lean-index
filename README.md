@@ -40,7 +40,10 @@ lidx --json s ...                                 # JSON output
 ```
 
 `search` queries ollama for the query vector. If ollama does not answer, it
-uses name and BM25 matches only.
+uses name and BM25 matches only. While `lidx embed` runs, set
+`LEAN_INDEX_OLLAMA=http://127.0.0.1:11435`: the query then uses the model that
+the job already loaded, and the system server does not load a second copy into
+VRAM.
 
 ## Update
 
