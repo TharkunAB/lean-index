@@ -1,0 +1,21 @@
+[submodule "mathlib4"]
+	path = mathlib4
+	url = https://github.com/leanprover-community/mathlib4
+[submodule "TauCeti"]
+	path = TauCeti
+	url = https://github.com/TauCetiProject/TauCeti
+[submodule "cslib"]
+	path = cslib
+	url = https://github.com/leanprover/cslib
+[submodule "cslib-frontier"]
+	path = cslib-frontier
+	url = https://github.com/cslib-community/cslib-frontier
+[submodule "paperlib"]
+	path = paperlib
+	url = https://github.com/google-deepmind/formal-papers
+[submodule "cryptids"]
+	path = cryptids
+	url = https://github.com/google-deepmind/cryptids
+[submodule "lean-index"]
+	path = lean-index
+	url = ./lean-index

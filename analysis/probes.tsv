@@ -1,0 +1,20 @@
+strong normalization of System T	systemt
+Church-Rosser theorem for beta reduction of lambda terms	church|confluen
+progress theorem for simply typed lambda calculus	stlc.*progress|progress
+subject reduction: typing is preserved by reduction	subject_reduction|preserv
+parallel reduction and complete development (Takahashi)	takahashi|complete_?dev|parred
+combinatory completeness of S and K combinators	ski|combinat
+pure type system typing rules	puretypesystem
+BCKW combinatory algebra	bckw
+accessibility predicate and well-founded induction	acc|wellfounded
+Knaster-Tarski least fixed point of a monotone map on a complete lattice	fixedpoint|lfp
+Kleene fixed point theorem for omega-continuous functions	omegacompletepartialorder|omegacontinuous|kleene
+Yoneda lemma	yoneda
+Newman's lemma: local confluence and termination imply confluence	newman
+cut elimination for linear logic sequent calculus	cut
+duality of session types	sessiontype|dual
+substitution lemma for de Bruijn indices	subst
+reducibility candidates logical relation for normalization	reducib|candidate|logicalrel|taitcomput
+abstract machine for call-by-need evaluation	abstractmachine|need|krivine
+intersection types characterize strong normalization	intersection
+Kleene realizability	realiz

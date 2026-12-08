@@ -1,0 +1,7 @@
+# Data stays out of git: the index, vectors, neighbour tables and logs.
+*.parquet
+*.duckdb
+*.log
+__pycache__/
+.venv/
+analysis/nb*/
