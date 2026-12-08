@@ -30,9 +30,17 @@ class Config:
     dims: int = 256
 
     def repos(self) -> Iterator[tuple[str, Path]]:
-        """Yield `(name, path)` for each Lean git repository under `root`."""
+        """Yield `(name, path)` for each library: every git repository in `root`
+        (Lean), and in `root/agda` (Agda, named `agda/<dir>`).
+
+        The builder selects the files by extension, so a repository with its
+        `lean-toolchain` in a subdirectory is not skipped.
+        """
         for d in sorted(self.root.iterdir()):
-            if not (d / ".git").exists():
-                continue
-            if (d / "lean-toolchain").exists():
+            if (d / ".git").exists():
                 yield d.name, d
+        agda = self.root / "agda"
+        if agda.is_dir():
+            for d in sorted(agda.iterdir()):
+                if (d / ".git").exists():
+                    yield f"agda/{d.name}", d

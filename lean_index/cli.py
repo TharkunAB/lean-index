@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     """Parse the arguments and run one command."""
     p = argparse.ArgumentParser(
         prog="lidx",
-        description="Search Lean 4 libraries (text-only index). One line per hit: "
+        description="Search Lean 4 and Agda libraries (text-only index). One line per hit: "
         "repo:path:line kind name [flags] (+copies) — statement.",
     )
     p.add_argument("--json", action="store_true", help="print JSON")
@@ -51,7 +51,8 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("search", aliases=["s"], help="hybrid search: names, BM25, vectors")
     s.add_argument("query", nargs="+")
     s.add_argument("-k", type=int, default=10)
-    s.add_argument("-r", "--repo", help="repository name, e.g. paperlib")
+    s.add_argument("-r", "--repo", help="repository name, e.g. paperlib or agda/1lab")
+    s.add_argument("-l", "--lang", choices=["lean", "agda"], help="only Lean or only Agda libraries")
     s.add_argument("-t", "--kind", help="kinds, comma-separated, e.g. theorem,lemma")
     s.add_argument("-m", "--module", help="module prefix, e.g. PaperLib.Computability")
     s.add_argument("--mode", choices=["hybrid", "text", "vec"], default="hybrid")
@@ -114,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
                 d = " ".join(doc.split())
                 print(f"{repo}:{path} {module} — {d[: max(a.width - len(module) - len(path) - 15, 40)]}")
             return
-        hits = S.search(con, cfg, query, a.k, a.repo, a.kind, a.module, a.mode)
+        hits = S.search(con, cfg, query, a.k, a.repo, a.kind, a.module, a.mode, a.lang)
         _print_hits(hits, a.json, a.width)
     elif a.cmd in ("name", "n"):
         _print_hits(S.lookup(con, a.pattern, a.k), a.json, a.width)

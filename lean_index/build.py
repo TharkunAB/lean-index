@@ -20,6 +20,8 @@ import pyarrow as pa
 
 from .config import Config
 from .scan import VERSION as SCAN_VERSION
+from .scan_agda import VERSION as AGDA_SCAN_VERSION
+from .scan_agda import scan as scan_agda
 from .scan import scan
 
 # Note [Index layout]
@@ -27,7 +29,7 @@ from .scan import scan
 # The index is one DuckDB file with these tables:
 #
 # * `repos`: one row for each indexed repository, with its HEAD commit.
-# * `files`: one row for each `.lean` file, with its git blob id and the
+# * `files`: one row for each `.lean` or Agda file, with its git blob id and the
 #   scanner version (for incremental updates) and its module doc.
 # * `decls`: one row for each declaration, constructor, or field. It holds
 #   the qualified name, the statement without the proof, the doc comment,
@@ -114,9 +116,14 @@ type DeclRow = tuple[str, str, str, int, int, str, str, str, str, str, str, str,
 def _scan_file(job: tuple[str, Path, str, str]) -> tuple[FileRow, list[DeclRow]]:
     """Scan one file. Runs in a worker process."""
     repo, root, path, blob = job
-    module = path.removesuffix(".lean").replace("/", ".")
     text = (root / path).read_text(encoding="utf-8", errors="replace")
-    res = scan(text)
+    if path.endswith(".lean"):
+        module = path.removesuffix(".lean").replace("/", ".")
+        res = scan(text)
+    else:
+        res, top = scan_agda(text, path)
+        stem = next(path.removesuffix(e) for e in _AGDA_EXTS if path.endswith(e))
+        module = top or stem.replace("/", ".")
     doc_hash = text_hash(embed_text(module, res.module_doc)) if res.module_doc else 0
     rows: list[DeclRow] = []
     for d in res.decls:
@@ -161,12 +168,20 @@ def _git(repo: Path, *args: str) -> str:
     ).stdout
 
 
-def _lean_blobs(repo: Path, exclude: re.Pattern[str]) -> dict[str, str]:
+_AGDA_EXTS = (".lagda.md", ".lagda.tex", ".lagda", ".agda")
+
+
+def _source_blobs(repo: Path, exclude: re.Pattern[str]) -> dict[str, str]:
+    """Map each Lean or Agda source path to its blob id and scanner version."""
     out: dict[str, str] = {}
     for ln in _git(repo, "ls-tree", "-r", "HEAD", "--format=%(objectname) %(path)").splitlines():
         blob, path = ln.split(" ", 1)
-        if path.endswith(".lean") and not exclude.match(path):
+        if exclude.match(path):
+            continue
+        if path.endswith(".lean"):
             out[path] = f"{blob}.{SCAN_VERSION}"
+        elif path.endswith(_AGDA_EXTS):
+            out[path] = f"{blob}.a{AGDA_SCAN_VERSION}"
     return out
 
 
@@ -195,7 +210,7 @@ def update_repo(
     """Rescan the changed files of one repository. Return True if anything changed."""
     commit = _git(root, "rev-parse", "HEAD").strip()
     prev = _one(con, "SELECT commit FROM repos WHERE repo = ?", [name])
-    blobs = _lean_blobs(root, cfg.exclude)
+    blobs = _source_blobs(root, cfg.exclude)
     old = dict(con.execute("SELECT path, blob FROM files WHERE repo = ?", [name]).fetchall())
     stale = [p for p, b in old.items() if blobs.get(p) != b]
     fresh = [p for p, b in blobs.items() if old.get(p) != b]

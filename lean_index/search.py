@@ -86,9 +86,15 @@ def embed_query(cfg: Config, query: str) -> list[float] | None:
     return vec
 
 
-def _filters(repo: str | None, kind: str | None, module: str | None) -> tuple[str, list[object]]:
+def _filters(
+    repo: str | None, kind: str | None, module: str | None, lang: str | None = None
+) -> tuple[str, list[object]]:
     sql: list[str] = []
     params: list[object] = []
+    if lang == "agda":
+        sql.append("d.repo LIKE 'agda/%'")
+    elif lang == "lean":
+        sql.append("d.repo NOT LIKE 'agda/%'")
     if repo:
         sql.append("d.repo = ?")
         params.append(repo)
@@ -118,9 +124,10 @@ def search(
     kind: str | None = None,
     module: str | None = None,
     mode: str = "hybrid",
+    lang: str | None = None,
 ) -> list[Hit]:
     """Rank declarations for `query`. See Note [Hybrid ranking]."""
-    where, params = _filters(repo, kind, module)
+    where, params = _filters(repo, kind, module, lang)
     lists: list[list[int]] = []
     q = query.strip()
     if " " not in q and mode != "vec":
