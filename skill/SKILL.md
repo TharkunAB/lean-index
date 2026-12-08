@@ -1,6 +1,6 @@
 ---
 name: lean-index
-description: Search the local Lean 4 libraries (mathlib4, TauCeti, cslib, cslib-frontier, paperlib under ~/Code/Lean) for theorems, definitions, structures and their literature references with the `lidx` CLI. Use when you need a Lean formalization of a concept, want to compare a definition with a Lean one, or need a declaration's source or citations. Do not grep the Lean repositories directly.
+description: Search the local Lean 4 libraries (mathlib4, TauCeti, cslib, cslib-frontier, paperlib, cryptids under ~/Code/Lean) for theorems, definitions, structures and their literature references with the `lidx` CLI. Use when you need a Lean formalization of a concept, want to compare a definition with a Lean one, or need a declaration's source or citations. Do not grep the Lean repositories directly.
 ---
 
 # lean-index (`lidx`)
@@ -12,7 +12,9 @@ second and prints one line per hit:
 
 - `flags`: `sorry`, `axiom`, `megatheorem` (paperlib: an unproved, axiom-backed
   statement of a literature result), `private`. Do not treat a `megatheorem`
-  as a proof.
+  as a proof. In cryptids, `Challenge.lean` and `BusyBeaverChallenge.lean`
+  state the target theorems with `sorry`; the proofs are in `Cryptids/` and
+  `BusyBeaver/`.
 - `(+N)`: N more declarations with the same name, doc and statement (often
   paperlib copies).
 
