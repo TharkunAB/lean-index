@@ -1,7 +1,7 @@
 [project]
 name = "lean-index"
 version = "0.1.0"
-description = "Text-only search index over Lean 4 libraries: DuckDB full-text and vector search"
+description = "Text-only search index over Lean 4 and Agda libraries: DuckDB full-text and vector search"
 requires-python = ">=3.12"
 dependencies = ["duckdb>=2.0.1,<2.1", "pyarrow>=18"]
 

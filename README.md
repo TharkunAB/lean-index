@@ -1,11 +1,12 @@
 # lean-index
 
-A search index over Lean 4 libraries: mathlib4, TauCeti, cslib, cslib-frontier,
-paperlib, cryptids, and smaller libraries on type theory, substitution and
-realizability (HoTTLean, lean4lean, systemf-ln, lean-subst, lean-autosubst,
-lean-rz, EffectiveTopos, model-theory-topos, Poly and iris-lean). They are
-submodules of this repository. The index reads
-the source text only. It does not build Lean and does not need `.olean` files.
+A search index over Lean 4 and Agda libraries. The Lean libraries are
+submodules at the root: mathlib4, TauCeti, cslib, cslib-frontier, paperlib,
+cryptids, and smaller libraries on type theory, substitution and
+realizability. The Agda libraries are submodules in `agda/`: the standard
+library, agda-categories, cubical, 1lab, agda-unimath, TypeTopology, and
+metatheory developments. The index reads the source text only. It does not
+build Lean or Agda and does not need `.olean` or `.agdai` files.
 
 The index is one DuckDB file. It holds every declaration, constructor and
 structure field, with its qualified name, statement (without the proof), doc
@@ -16,7 +17,7 @@ embedding similarity.
 ## Install
 
 ```sh
-git submodule update --init                # the Lean libraries
+git submodule update --init --depth 1      # the Lean and Agda libraries
 uv tool install --editable ~/Code/Lean     # puts `lidx` on PATH
 ```
 
@@ -32,6 +33,7 @@ the same name, doc and statement, for example copies in other paperlib papers.
 
 ```sh
 lidx s strong normalization of System T          # hybrid search, 10 hits
+lidx s -l agda logical relation                  # Agda libraries only (-l lean: Lean only)
 lidx s -r paperlib -m PaperLib.Computability confluence -k 20
 lidx s -t theorem,lemma --mode text church rosser # BM25 only
 lidx s --modules logical relations                # rank modules by module doc
@@ -88,8 +90,12 @@ does not compute names that attributes generate (except explicit
 | `LEAN_INDEX_OLLAMA` | `http://127.0.0.1:11434` |
 | `LEAN_INDEX_MODEL` | `embeddinggemma-2:570m` |
 
-Every Git repository directly under the root that has a `lean-toolchain` file
-is indexed.
+Every Git repository directly under the root, and every Git repository in
+`agda/`, is indexed. The builder reads `.lean` files, and `.agda`,
+`.lagda.md`, `.lagda.tex` and `.lagda` files. An Agda repository is named
+`agda/<directory>`. An Agda name is qualified with its module, for example
+`Cat.Base.Functor.F₀`. The Agda scanner reads the layout of the text only; see
+Note [Agda scanner approximations] in `lean_index/scan_agda.py`.
 Top-level test, script and doc directories are skipped.
 
 ## Check the search

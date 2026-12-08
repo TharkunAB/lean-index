@@ -2,7 +2,7 @@
 
 `CLAUDE.md` is a symbolic link to this file. Both are tracked here on purpose (the global gitignore lists `AGENTS.md`).
 
-This repository holds `lidx`, a search index over six Lean 4 libraries.
+This repository holds `lidx`, a search index over Lean 4 and Agda libraries.
 `README.md` gives the commands. This file gives the setup and the rules.
 
 ## Layout
@@ -11,13 +11,14 @@ This repository holds `lidx`, a search index over six Lean 4 libraries.
 | --- | --- |
 | `lean_index/` | The package: scanner, DuckDB build, embedding job, search CLI. |
 | `skill/SKILL.md` | The skill for agents that use the index. |
-| `mathlib4/`, `TauCeti/`, `cslib/`, `cslib-frontier/`, `paperlib/`, `cryptids/` | The Lean libraries (git submodules). |
+| `mathlib4/`, `TauCeti/`, `cslib/`, `paperlib/`, ... | The Lean libraries (git submodules at the root). |
+| `agda/` | The Agda libraries (git submodules). |
 | `data/` | The index (`lean.duckdb`) and the embedding shards (`emb/`). Not tracked. |
 | `tests/` | The search acceptance check (`probe.py`, `probes.tsv`). |
 
 ## Set up
 
-1. `git submodule update --init`.
+1. `git submodule update --init --depth 1`.
 2. Install `uv`. Then `uv tool install --editable .` puts `lidx` on `PATH`.
 3. Install ollama and pull the embedding model:
    `ollama pull embeddinggemma-2:570m`. Search needs ollama only for the query
@@ -36,13 +37,15 @@ The index is DuckDB 2.0.1 storage. The `duckdb` 1.5 CLI cannot read it. Use
 
 ## Rules
 
-- Do not build Lean, and do not download `.olean` files. The index reads
-  source text only.
+- Do not build Lean or Agda, and do not download `.olean` or `.agdai` files.
+  The index reads source text only.
+- Add a library as a shallow submodule (`shallow = true` in `.gitmodules`):
+  a Lean library at the root, an Agda library in `agda/`.
 - Run heavy jobs (`lidx build`, `lidx embed`) through Pueue with a memory
   cap of at most 24 GB. Look at any job that runs longer than 15 minutes.
 - Embed with ollama or its bundled `llama-server`. Do not load models with
   torch on this machine. Keep 4 GB of GPU memory free.
-- Search with `lidx`. Do not grep the Lean submodules.
+- Search with `lidx`. Do not grep the submodules.
 - Paperlib is AI-generated. Read a paperlib definition (`lidx show`) before
   you rely on its module doc, and check the flags: `sorry`, `axiom` and
   `megatheorem` mark statements without a proof.
