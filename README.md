@@ -49,17 +49,21 @@ lidx build        # rescan the files whose git blob changed; reload annotations
 lidx embed        # embed the new texts with ollama (long-running), then build
 ```
 
-`build` takes about 3 minutes from scratch and seconds when little changed. A
+`build` takes about 4 to 8 minutes from scratch (peak RAM about 16 GB) and
+seconds when little changed. A
 build writes a copy of the index and renames it over the live file. Queries can
 run during a build. `embed` writes Parquet shards to `data/emb/` and can be
-stopped and started again. Its resource limits are in `lean_index/embed.py`
-(see `Note [Embedding job]`).
+stopped and started again: send SIGTERM to its Python process (not to the
+Pueue wrapper), and it writes the current shard and stops its ollama servers.
+Its resource limits are in `lean_index/embed.py` (see `Note [Embedding job]`).
 
 ## Tables
 
 `repos`, `files` (module docs), `decls`, `embeddings`, `links` and `citations`
 (paperlib annotations). See `Note [Index layout]` in `lean_index/build.py`. Use
-`lidx sql` for anything the commands do not cover.
+`lidx sql` for anything the commands do not cover. The file is DuckDB 2.0.1
+storage: open it directly with `duckdb-2.0.1 -readonly data/lean.duckdb` (the
+1.5 `duckdb` CLI cannot read it).
 
 ## Limits
 

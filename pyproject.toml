@@ -3,7 +3,7 @@ name = "lean-index"
 version = "0.1.0"
 description = "Text-only search index over Lean 4 libraries: DuckDB full-text and vector search"
 requires-python = ">=3.12"
-dependencies = ["duckdb>=1.5,<1.6", "pyarrow>=18"]
+dependencies = ["duckdb>=2.0.1,<2.1", "pyarrow>=18"]
 
 [project.scripts]
 lidx = "lean_index.cli:main"
