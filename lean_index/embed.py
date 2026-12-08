@@ -49,8 +49,9 @@ from .config import Config
 # every hash that a shard or the index already holds. `lidx build` loads
 # the shards into the index.
 #
-# Order: module docs, then cslib, cslib-frontier and the CS and logic areas
-# of paperlib, then mathlib4, then TauCeti, then the rest of paperlib.
+# Order: module docs, then cslib, cslib-frontier, the CS and logic areas of
+# paperlib and the Cryptids library, then mathlib4, then TauCeti, then the
+# rest (the rest of paperlib, and the per-machine BusyBeaver proofs).
 
 _SHARD_ROWS = 16_384
 _MAX_TRIES = 5
@@ -68,6 +69,7 @@ WITH done AS (
          CASE WHEN repo IN ('cslib', 'cslib-frontier') THEN 1
               WHEN regexp_matches(module, '^PaperLib\\.(Computability|Logic|CategoryTheory|Order)')
                 THEN 1
+              WHEN regexp_matches(module, '^(Cryptids|Challenge)(\\.|$)') THEN 1
               WHEN repo = 'mathlib4' THEN 2
               WHEN repo = 'TauCeti' THEN 3
               ELSE 4 END AS prio
