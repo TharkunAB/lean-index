@@ -16,3 +16,43 @@
 [submodule "cryptids"]
 	path = cryptids
 	url = https://github.com/google-deepmind/cryptids
+[submodule "lean4lean"]
+	path = lean4lean
+	url = https://github.com/digama0/lean4lean.git
+	shallow = true
+[submodule "HoTTLean"]
+	path = HoTTLean
+	url = https://github.com/sinhp/HoTTLean.git
+	shallow = true
+[submodule "iris-lean"]
+	path = iris-lean
+	url = https://github.com/leanprover-community/iris-lean.git
+	shallow = true
+[submodule "lean-subst"]
+	path = lean-subst
+	url = https://github.com/amarmaduke/lean-subst.git
+	shallow = true
+[submodule "lean-autosubst"]
+	path = lean-autosubst
+	url = https://github.com/qcfu-bu/lean-autosubst.git
+	shallow = true
+[submodule "EffectiveTopos"]
+	path = EffectiveTopos
+	url = https://github.com/uzum4ke/EffectiveTopos.git
+	shallow = true
+[submodule "model-theory-topos"]
+	path = model-theory-topos
+	url = https://github.com/kyoDralliam/model-theory-topos.git
+	shallow = true
+[submodule "Poly"]
+	path = Poly
+	url = https://github.com/sinhp/Poly.git
+	shallow = true
+[submodule "systemf-ln"]
+	path = systemf-ln
+	url = https://github.com/berberman/systemf-ln.git
+	shallow = true
+[submodule "lean-rz"]
+	path = lean-rz
+	url = https://github.com/TOTBWF/lean-rz.git
+	shallow = true
