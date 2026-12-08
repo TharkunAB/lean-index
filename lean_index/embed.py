@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import signal
 import subprocess
 import sys
 import threading
@@ -15,6 +16,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import FrameType
 
 import duckdb
 import pyarrow as pa
@@ -41,8 +43,13 @@ from .config import Config
 # The job reads the pending texts from the live index (read-only) and
 # writes vectors to Parquet shards in `cfg.shards`. It never writes the
 # index. A shard is written to a temporary name and then renamed, so a kill
-# loses at most one unwritten shard. A restart skips every hash that a shard
-# or the index already holds. `lidx build` loads the shards into the index.
+# loses at most one unwritten shard. SIGTERM (for example `pueue kill`)
+# writes the current shard and stops the extra servers. A restart skips
+# every hash that a shard or the index already holds. `lidx build` loads
+# the shards into the index.
+#
+# Order: module docs, then cslib, cslib-frontier and the CS and logic areas
+# of paperlib, then mathlib4, then TauCeti, then the rest of paperlib.
 
 _SHARD_ROWS = 16_384
 _PENDING_SQL = """
@@ -55,9 +62,11 @@ WITH done AS (
   UNION ALL
   SELECT text_hash, name AS title,
          CASE WHEN doc <> '' THEN doc || ' ' || statement ELSE statement END AS body,
-         CASE WHEN doc <> '' THEN 1
-              WHEN repo IN ('cslib', 'cslib-frontier', 'mathlib4') THEN 2
-              WHEN module LIKE 'PaperLib.Computability%' OR module LIKE 'PaperLib.Logic%' THEN 3
+         CASE WHEN repo IN ('cslib', 'cslib-frontier') THEN 1
+              WHEN regexp_matches(module, '^PaperLib\\.(Computability|Logic|CategoryTheory|Order)')
+                THEN 1
+              WHEN repo = 'mathlib4' THEN 2
+              WHEN repo = 'TauCeti' THEN 3
               ELSE 4 END AS prio
   FROM decls
 )
@@ -65,6 +74,10 @@ SELECT text_hash, any_value(title), any_value(body), min(prio) AS p
 FROM pending ANTI JOIN done USING (text_hash)
 GROUP BY text_hash ORDER BY p, text_hash
 """
+
+
+def _on_sigterm(signum: int, frame: FrameType | None) -> None:
+    raise SystemExit(128 + signum)
 
 
 def _gpu() -> tuple[int, int]:
@@ -179,6 +192,10 @@ def run(
     print(f"embed: {total} pending texts", file=sys.stderr, flush=True)
     if not total:
         return 0
+    work: queue.Queue[tuple[int, int]] = queue.Queue()
+    for i in range(0, total, batch):
+        work.put((i, min(i + batch, total)))
+    signal.signal(signal.SIGTERM, _on_sigterm)
 
     log = cfg.shards.parent / "ollama-embed.log"
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -197,10 +214,6 @@ def run(
         _embed(srv, cfg, ["warm up"])
     print(f"embed: {len(servers)} streams, free VRAM {_gpu()[0]} MiB", file=sys.stderr, flush=True)
 
-    work: queue.Queue[list[tuple[int, str]]] = queue.Queue()
-    for i in range(0, total, batch):
-        work.put([(int(h), embed_text(t or "", b or "")) for h, t, b, _ in rows[i : i + batch]])
-    del rows
     lock = threading.Lock()
     out_h: list[int] = []
     out_v: list[list[float]] = []
@@ -222,13 +235,14 @@ def run(
                 time.sleep(5)
                 continue
             try:
-                items = work.get_nowait()
+                lo, hi = work.get_nowait()
             except queue.Empty:
                 return
+            items = [(int(h), embed_text(t or "", b or "")) for h, t, b, _ in rows[lo:hi]]
             try:
                 vecs = _embed(srv, cfg, [t for _, t in items])
             except Exception as e:  # noqa: BLE001 - requeue on any server failure
-                work.put(items)
+                work.put((lo, hi))
                 print(f"embed: {srv.url}: {e!r}; retry", file=sys.stderr, flush=True)
                 time.sleep(10)
                 continue
