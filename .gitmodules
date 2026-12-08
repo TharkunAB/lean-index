@@ -16,6 +16,3 @@
 [submodule "cryptids"]
 	path = cryptids
 	url = https://github.com/google-deepmind/cryptids
-[submodule "lean-index"]
-	path = lean-index
-	url = ./lean-index
