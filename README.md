@@ -5,7 +5,8 @@ submodules at the root: mathlib4, TauCeti, cslib, cslib-frontier, paperlib,
 cryptids, and smaller libraries on type theory, substitution and
 realizability. The Agda libraries are submodules in `agda/`: the standard
 library, agda-categories, cubical, 1lab, agda-unimath, TypeTopology, and
-metatheory developments. The index reads the source text only. It does not
+metatheory developments. The `nlab/` submodule is the nLab wiki, with one
+record for each page and each section. The index reads the source text only. It does not
 build Lean or Agda and does not need `.olean` or `.agdai` files.
 
 The index is one DuckDB file. It holds every declaration, constructor and
@@ -34,6 +35,7 @@ the same name, doc and statement, for example copies in other paperlib papers.
 ```sh
 lidx s strong normalization of System T          # hybrid search, 10 hits
 lidx s -l agda logical relation                  # Agda libraries only (-l lean: Lean only)
+lidx s -l nlab subobject classifier              # nLab pages and sections only
 lidx s -r paperlib -m PaperLib.Computability confluence -k 20
 lidx s -t theorem,lemma --mode text church rosser # BM25 only
 lidx s --modules logical relations                # rank modules by module doc

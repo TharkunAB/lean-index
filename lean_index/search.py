@@ -93,8 +93,10 @@ def _filters(
     params: list[object] = []
     if lang == "agda":
         sql.append("d.repo LIKE 'agda/%'")
+    elif lang == "nlab":
+        sql.append("d.repo = 'nlab'")
     elif lang == "lean":
-        sql.append("d.repo NOT LIKE 'agda/%'")
+        sql.append("d.repo NOT LIKE 'agda/%' AND d.repo <> 'nlab'")
     if repo:
         sql.append("d.repo = ?")
         params.append(repo)
@@ -263,7 +265,10 @@ def source(con: duckdb.DuckDBPyConnection, ident: str, max_lines: int = 60) -> s
     hit = resolve(con, ident)
     if hit is None:
         return f"not found: {ident}"
-    repo, path, line, end_line, _ = hit
+    repo, path, line, end_line, doc = hit
+    if repo == "nlab":  # wiki text: the doc is the cleaned section text
+        body = "\n".join(doc.split("\n")[:max_lines])
+        return f"{repo}:{path}:{line}-{end_line}\n{body}"
     root = con.execute("SELECT path FROM repos WHERE repo = ?", [repo]).fetchall()[0][0]
     lines = (Path(root) / path).read_text(encoding="utf-8", errors="replace").split("\n")
     start = line - 1

@@ -56,7 +56,7 @@ from .config import Config
 # every hash that a shard or the index already holds. `lidx build` loads
 # the shards into the index.
 #
-# Order: module docs, then cslib, cslib-frontier, the CS and logic areas of
+# Order: module docs, then the nLab, cslib, cslib-frontier, the CS and logic areas of
 # paperlib and the Cryptids library, then mathlib4, then TauCeti, then the
 # rest (the rest of paperlib, and the per-machine BusyBeaver proofs).
 
@@ -73,7 +73,7 @@ WITH done AS (
   UNION ALL
   SELECT text_hash, name AS title,
          CASE WHEN doc <> '' THEN doc || ' ' || statement ELSE statement END AS body,
-         CASE WHEN repo IN ('cslib', 'cslib-frontier') THEN 1
+         CASE WHEN repo IN ('nlab', 'cslib', 'cslib-frontier') THEN 1
               WHEN regexp_matches(module, '^PaperLib\\.(Computability|Logic|CategoryTheory|Order)')
                 THEN 1
               WHEN regexp_matches(module, '^(Cryptids|Challenge)(\\.|$)') THEN 1

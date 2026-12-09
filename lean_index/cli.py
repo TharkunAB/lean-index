@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     """Parse the arguments and run one command."""
     p = argparse.ArgumentParser(
         prog="lidx",
-        description="Search Lean 4 and Agda libraries (text-only index). One line per hit: "
+        description="Search Lean 4 and Agda libraries and the nLab (text-only index). One line per hit: "
         "repo:path:line kind name [flags] (+copies) — statement.",
     )
     p.add_argument("--json", action="store_true", help="print JSON")
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("query", nargs="+")
     s.add_argument("-k", type=int, default=10)
     s.add_argument("-r", "--repo", help="repository name, e.g. paperlib or agda/1lab")
-    s.add_argument("-l", "--lang", choices=["lean", "agda"], help="only Lean or only Agda libraries")
+    s.add_argument("-l", "--lang", choices=["lean", "agda", "nlab"], help="only Lean libraries, Agda libraries, or the nLab")
     s.add_argument("-t", "--kind", help="kinds, comma-separated, e.g. theorem,lemma")
     s.add_argument("-m", "--module", help="module prefix, e.g. PaperLib.Computability")
     s.add_argument("--mode", choices=["hybrid", "text", "vec"], default="hybrid")

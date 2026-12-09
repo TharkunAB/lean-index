@@ -1,6 +1,6 @@
 ---
 name: lean-index
-description: Search the local Lean 4 libraries (mathlib4, TauCeti, cslib, paperlib, cryptids and smaller type-theory libraries) and Agda libraries (agda-stdlib, agda-categories, cubical, 1lab, agda-unimath, TypeTopology, metatheory developments) under ~/Code/Lean for theorems, definitions, structures and their literature references with the `lidx` CLI. Use when you need a Lean or Agda formalization of a concept, want to compare a definition with a Lean or Agda one, look for references for the concepts of a code base (any language), or need a declaration's source or citations. Do not grep the repositories directly.
+description: Search the local Lean 4 libraries (mathlib4, TauCeti, cslib, paperlib, cryptids and smaller type-theory libraries), Agda libraries (agda-stdlib, agda-categories, cubical, 1lab, agda-unimath, TypeTopology, metatheory developments) and the nLab wiki under ~/Code/Lean for theorems, definitions, structures and their literature references with the `lidx` CLI. Use when you need a Lean or Agda formalization of a concept, want to compare a definition with a Lean or Agda one, look for references for the concepts of a code base (any language), or need a declaration's source or citations. Do not grep the repositories directly.
 ---
 
 # lean-index (`lidx`)
@@ -22,7 +22,7 @@ second and prints one line per hit:
 
 | Need | Command |
 | --- | --- |
-| Find by meaning or words | `lidx s <words>` (add `-k 20`, `-r paperlib`, `-r agda/1lab`, `-l agda`, `-m PaperLib.Logic`, `-t theorem,def`) |
+| Find by meaning or words | `lidx s <words>` (add `-k 20`, `-r paperlib`, `-r agda/1lab`, `-l agda`, `-l nlab`, `-m PaperLib.Logic`, `-t theorem,def`) |
 | Words only (no embeddings) | `lidx s --mode text <words>` |
 | Find modules on a topic | `lidx s --modules <words>` |
 | Find by name | `lidx n Relation.ReflTransGen`, `lidx n church_rosser`, `lidx n '*ChurchRosser*'` |
@@ -43,6 +43,8 @@ you need: `show` prints whole proofs.
   their module (`Cat.Base.Functor.F₀`); `lidx n F₀` finds them by suffix.
   The Agda scanner reads layout only: `def` covers every Agda function and
   `axiom` every `postulate`.
+- The nLab is the repository `nlab`. Its `page` and `section` records hold wiki text, not
+  declarations. `lidx show` prints the section text. Use `-l nlab` to search it, and `-l lean` to leave it out.
 - Update after `git pull` in a repository: `lidx build` (incremental).
   New text needs `lidx embed` for vector search; until then, name and BM25
   search still find it.

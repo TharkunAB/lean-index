@@ -24,13 +24,15 @@ from .scan import VERSION as SCAN_VERSION
 from .scan import FileScan, scan
 from .scan_agda import VERSION as AGDA_SCAN_VERSION
 from .scan_agda import scan as scan_agda
+from .scan_nlab import VERSION as NLAB_SCAN_VERSION
+from .scan_nlab import scan as scan_nlab
 
 # Note [Index layout]
 # ~~~~~~~~~~~~~~~~~~~
 # The index is one DuckDB file with these tables:
 #
 # * `repos`: one row for each indexed repository, with its HEAD commit.
-# * `files`: one row for each `.lean` or Agda file, with its git blob id and the
+# * `files`: one row for each `.lean`, Agda or nLab page file, with its git blob id and the
 #   scanner version (for incremental updates) and its module doc.
 # * `decls`: one row for each declaration, constructor, or field. It holds
 #   the qualified name, the statement without the proof, the doc comment,
@@ -118,7 +120,11 @@ def _scan_file(job: tuple[str, Path, str, str]) -> tuple[FileRow, list[DeclRow]]
     """Scan one file. Runs in a worker process."""
     repo, root, path, blob = job
     text = (root / path).read_text(encoding="utf-8", errors="replace")
-    if path.endswith(".lean"):
+    if repo == "nlab":
+        title = (root / path).with_name("name").read_text(encoding="utf-8", errors="replace").strip()
+        res, _ = scan_nlab(text, title)
+        module = title
+    elif path.endswith(".lean"):
         module = path.removesuffix(".lean").replace("/", ".")
         res = scan(text)
     else:
@@ -175,8 +181,23 @@ def _git(repo: Path, *args: str) -> str:
 _AGDA_EXTS = (".lagda.md", ".lagda.tex", ".lagda", ".agda")
 
 
-def _source_blobs(repo: Path, exclude: re.Pattern[str]) -> dict[str, str]:
-    """Map each Lean or Agda source path to its blob id and scanner version."""
+def _nlab_blobs(repo: Path) -> dict[str, str]:
+    """Map each nLab `content.md` to its blob id, the blob id of its `name` file, and the scanner version."""
+    tree: dict[str, str] = {}
+    for ln in _git(repo, "ls-tree", "-r", "HEAD", "--format=%(objectname) %(path)").splitlines():
+        blob, path = ln.split(" ", 1)
+        tree[path] = blob
+    return {
+        p: f"{b}.{tree.get(p.removesuffix('content.md') + 'name', '')}.n{NLAB_SCAN_VERSION}"
+        for p, b in tree.items()
+        if p.startswith("pages/") and p.endswith("/content.md")
+    }
+
+
+def _source_blobs(repo: Path, exclude: re.Pattern[str], name: str = "") -> dict[str, str]:
+    """Map each Lean, Agda or nLab source path to its blob id and scanner version."""
+    if name == "nlab":
+        return _nlab_blobs(repo)
     out: dict[str, str] = {}
     for ln in _git(repo, "ls-tree", "-r", "HEAD", "--format=%(objectname) %(path)").splitlines():
         blob, path = ln.split(" ", 1)
@@ -214,7 +235,7 @@ def update_repo(
     """Rescan the changed files of one repository. Return True if anything changed."""
     commit = _git(root, "rev-parse", "HEAD").strip()
     prev = _one(con, "SELECT commit FROM repos WHERE repo = ?", [name])
-    blobs = _source_blobs(root, cfg.exclude)
+    blobs = _source_blobs(root, cfg.exclude, name)
     old = dict(con.execute("SELECT path, blob FROM files WHERE repo = ?", [name]).fetchall())
     stale = [p for p, b in old.items() if blobs.get(p) != b]
     fresh = [p for p, b in blobs.items() if old.get(p) != b]
