@@ -29,6 +29,7 @@ from .scan import Decl, FileScan
 # * The `statement` is the first `_STATEMENT` characters of the cleaned text.
 #   The `doc` is the cleaned text itself, cut at `_MAX_DOC` for a section and
 #   at `_MAX_PAGE_DOC` for a page (the sections hold the rest of the page).
+#   The cleaner drops `{#anchor}` and `{: ...}` marks from heading text.
 #   Lines in `$$ ... $$` and in code fences are not read as headings.
 # * `line` and `end_line` are the 1-based lines of the heading and of the
 #   last line of the section in `content.md`. For a page they are the first
@@ -38,7 +39,7 @@ from .scan import Decl, FileScan
 #   that has no text at all, counts as a redirect. The other skipped pages
 #   count as tiny.
 
-VERSION = 1
+VERSION = 2
 
 _STATEMENT = 600
 _MAX_DOC = 50_000
@@ -63,6 +64,7 @@ _REDIRECT = re.compile(r"\[\[!redirects")
 _WIKILINK = re.compile(r"\[\[([^\]|]*\|)?([^\]]*)\]\]")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _HEADING = re.compile(r"^(#+)\s*(.*?)\s*#*\s*$")
+_ANCHOR = re.compile(r"\s*\{[:#][^}]*\}")
 _BLANKS = re.compile(r"\n{3,}")
 _HEADING_LINE = re.compile(r"^#+[ \t]*(.*?)[ \t]*#*[ \t]*$", re.M)
 
@@ -150,7 +152,7 @@ def sections(text: str) -> tuple[str, list[Section], bool]:
         if m and len(m.group(1)) == 2:
             if cur is not None:
                 secs.append(Section(head, _join(cur), start, cur[-1][0] if cur else start))
-            cur, head, start = [], m.group(2), n
+            cur, head, start = [], _ANCHOR.sub("", m.group(2)).strip() or "(untitled)", n
         elif cur is not None:
             cur.append((n, t))
     if cur is not None:

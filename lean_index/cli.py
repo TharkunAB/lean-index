@@ -23,7 +23,7 @@ def _line(h: S.Hit, width: int) -> str:
     flags = f" [{h.flags}]" if h.flags else ""
     copies = f" (+{h.copies - 1})" if h.copies > 1 else ""
     head = f"{h.repo}:{h.path}:{h.line} {h.kind} {h.name or '<anon>'}{flags}{copies}"
-    sig = _sig(h.statement, h.name)
+    sig = " ".join(_sig(h.statement, h.name).split())
     room = max(width - len(head) - 3, 40)
     sig = sig if len(sig) <= room else sig[: room - 1] + "…"
     return f"{head} — {sig}" if sig else head
