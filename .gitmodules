@@ -157,3 +157,7 @@
 	url = https://github.com/ncatlab/nlab-content.git
 	shallow = true
 	branch = master
+[submodule "agda/equality"]
+	path = agda/equality
+	url = https://github.com/nad/equality.git
+	shallow = true
