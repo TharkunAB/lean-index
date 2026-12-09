@@ -152,3 +152,8 @@
 	path = agda/cwfs-dickinson
 	url = https://github.com/ben-dickinson01/cwfs.git
 	shallow = true
+[submodule "nlab"]
+	path = nlab
+	url = https://github.com/ncatlab/nlab-content.git
+	shallow = true
+	branch = master
