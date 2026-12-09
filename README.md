@@ -1,7 +1,10 @@
 # lean-index
 
 A search index over Lean 4 libraries: mathlib4, TauCeti, cslib, cslib-frontier,
-paperlib and cryptids. They are submodules of this repository. The index reads
+paperlib, cryptids, and smaller libraries on type theory, substitution and
+realizability (HoTTLean, lean4lean, systemf-ln, lean-subst, lean-autosubst,
+lean-rz, EffectiveTopos, model-theory-topos, Poly and iris-lean). They are
+submodules of this repository. The index reads
 the source text only. It does not build Lean and does not need `.olean` files.
 
 The index is one DuckDB file. It holds every declaration, constructor and
