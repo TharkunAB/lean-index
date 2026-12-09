@@ -22,7 +22,7 @@ second and prints one line per hit:
 
 | Need | Command |
 | --- | --- |
-| Find by meaning or words | `lidx s <words>` (add `-k 20`, `-r paperlib`, `-r agda/1lab`, `-l agda`, `-l nlab`, `-m PaperLib.Logic`, `-t theorem,def`) |
+| Find by meaning or words | `lidx s <words>` (add `-k 20`, `-r paperlib`, `-r agda/1lab`, `-l agda`, `-l nlab`, `-l all`, `-m PaperLib.Logic`, `-t theorem,def`) |
 | Words only (no embeddings) | `lidx s --mode text <words>` |
 | Find modules on a topic | `lidx s --modules <words>` |
 | Find by name | `lidx n Relation.ReflTransGen`, `lidx n church_rosser`, `lidx n '*ChurchRosser*'` |
@@ -44,7 +44,7 @@ you need: `show` prints whole proofs.
   The Agda scanner reads layout only: `def` covers every Agda function and
   `axiom` every `postulate`.
 - The nLab is the repository `nlab`. Its `page` and `section` records hold wiki text, not
-  declarations. `lidx show` prints the section text. Use `-l nlab` to search it, and `-l lean` to leave it out.
+  declarations. `lidx show` prints the section text. A plain search returns code only. Use `-l nlab` for the wiki and `-l all` for both.
 - Update after `git pull` in a repository: `lidx build` (incremental).
   New text needs `lidx embed` for vector search; until then, name and BM25
   search still find it.

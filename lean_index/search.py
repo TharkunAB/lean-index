@@ -97,6 +97,8 @@ def _filters(
         sql.append("d.repo = 'nlab'")
     elif lang == "lean":
         sql.append("d.repo NOT LIKE 'agda/%' AND d.repo <> 'nlab'")
+    elif lang is None and repo != "nlab":  # code only by default; "all" keeps everything
+        sql.append("d.repo <> 'nlab'")
     if repo:
         sql.append("d.repo = ?")
         params.append(repo)

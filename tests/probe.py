@@ -15,8 +15,8 @@ cfg = Config()
 con = S.connect(cfg)
 rows = [line.rstrip("\n").split("\t") for line in open(Path(__file__).with_name("probes.tsv"))]
 ok = 0
-for q, want in rows:
-    hits = S.search(con, cfg, q, 10, mode=mode)
+for q, want, *lang in rows:
+    hits = S.search(con, cfg, q, 10, mode=mode, lang=lang[0] if lang else None)
     rank = next((i + 1 for i, h in enumerate(hits) if re.search(want, (h.path + h.name).lower())), None)
     ok += rank is not None
     top = hits[0] if hits else None

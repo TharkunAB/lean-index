@@ -23,5 +23,5 @@ soundness of erasure extraction in a graded type theory with usage modalities	gr
 category with families: contexts, substitutions, types and terms	cwf|categorywithfamilies
 univalence: the map from paths between types to equivalences is an equivalence	univalence
 scope-safe generic syntax with binding and its traversal semantics	generic/(syntax|semantics)
-tribe category with fibrations	content\.mdtribe
-elementary infinity topos	content\.mdelementary \(infinity
+tribe category with fibrations	content\.mdtribe	nlab
+elementary infinity topos	content\.mdelementary \(infinity	nlab

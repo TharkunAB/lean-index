@@ -52,7 +52,8 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("query", nargs="+")
     s.add_argument("-k", type=int, default=10)
     s.add_argument("-r", "--repo", help="repository name, e.g. paperlib or agda/1lab")
-    s.add_argument("-l", "--lang", choices=["lean", "agda", "nlab"], help="only Lean libraries, Agda libraries, or the nLab")
+    s.add_argument("-l", "--lang", choices=["lean", "agda", "nlab", "all"],
+                   help="only Lean, only Agda, only the nLab, or all (default: code, without the nLab)")
     s.add_argument("-t", "--kind", help="kinds, comma-separated, e.g. theorem,lemma")
     s.add_argument("-m", "--module", help="module prefix, e.g. PaperLib.Computability")
     s.add_argument("--mode", choices=["hybrid", "text", "vec"], default="hybrid")
