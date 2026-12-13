@@ -1,21 +1,27 @@
 [submodule "mathlib4"]
 	path = mathlib4
 	url = https://github.com/leanprover-community/mathlib4
+	shallow = true
 [submodule "TauCeti"]
 	path = TauCeti
 	url = https://github.com/TauCetiProject/TauCeti
+	shallow = true
 [submodule "cslib"]
 	path = cslib
 	url = https://github.com/leanprover/cslib
+	shallow = true
 [submodule "cslib-frontier"]
 	path = cslib-frontier
 	url = https://github.com/cslib-community/cslib-frontier
+	shallow = true
 [submodule "paperlib"]
 	path = paperlib
 	url = https://github.com/google-deepmind/formal-papers
+	shallow = true
 [submodule "cryptids"]
 	path = cryptids
 	url = https://github.com/google-deepmind/cryptids
+	shallow = true
 [submodule "lean4lean"]
 	path = lean4lean
 	url = https://github.com/digama0/lean4lean.git
