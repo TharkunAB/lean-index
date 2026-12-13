@@ -184,10 +184,10 @@ def search_modules(
     """Rank modules by their module doc. Returns `(repo, path, module, doc)`."""
     rf = "AND repo = ?" if repo else ""
     rp: list[object] = [repo] if repo else []
-    lists: list[list[str]] = []
+    lists: list[list[int]] = []
     rows = con.execute(
-        f"""SELECT module FROM (
-              SELECT module, fts_main_files.match_bm25(module, ?) AS s FROM files WHERE TRUE {rf})
+        f"""SELECT id FROM (
+              SELECT id, fts_main_files.match_bm25(id, ?) AS s FROM files WHERE TRUE {rf})
             WHERE s IS NOT NULL ORDER BY s DESC LIMIT {_POOL}""",
         [query, *rp],
     ).fetchall()
@@ -196,26 +196,25 @@ def search_modules(
         vec = embed_query(cfg, query)
         if vec is not None:
             rows = con.execute(
-                f"""SELECT f.module FROM files f JOIN module_embeddings e ON e.text_hash = f.doc_hash
+                f"""SELECT f.id FROM files f JOIN module_embeddings e ON e.text_hash = f.doc_hash
                     WHERE f.doc_hash <> 0 {rf}
                     ORDER BY array_cosine_similarity(e.vec, ?::FLOAT[{cfg.dims}]) DESC
                     LIMIT {_POOL}""",
                 [*rp, vec],
             ).fetchall()
             lists.append([r[0] for r in rows])
-    scores: dict[str, float] = {}
+    scores: dict[int, float] = {}
     for ranked in lists:
-        for rank, m in enumerate(ranked):
-            scores[m] = scores.get(m, 0.0) + 1.0 / (_RRF_K + rank)
-    top = sorted(scores, key=lambda m: -scores[m])[:k]
+        for rank, fid in enumerate(ranked):
+            scores[fid] = scores.get(fid, 0.0) + 1.0 / (_RRF_K + rank)
+    top = sorted(scores, key=lambda fid: -scores[fid])[:k]
     if not top:
         return []
     rows = con.execute(
-        f"SELECT repo, path, module, module_doc FROM files WHERE module IN ({','.join('?' * len(top))})",
-        top,
+        f"SELECT id, repo, path, module, module_doc FROM files WHERE id IN ({','.join(map(str, top))})"
     ).fetchall()
-    by_mod = {r[2]: (r[0], r[1], r[2], r[3]) for r in rows}
-    return [by_mod[m] for m in top if m in by_mod]
+    by_id = {r[0]: (r[1], r[2], r[3], r[4]) for r in rows}
+    return [by_id[fid] for fid in top if fid in by_id]
 
 
 def lookup(con: duckdb.DuckDBPyConnection, pattern: str, k: int = 20) -> list[Hit]:
