@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS repos(
   repo VARCHAR, path VARCHAR, commit VARCHAR, n_files INTEGER,
   indexed_at TIMESTAMP);
 CREATE TABLE IF NOT EXISTS files(
-  repo VARCHAR, path VARCHAR, module VARCHAR, blob VARCHAR,
+  id BIGINT, repo VARCHAR, path VARCHAR, module VARCHAR, blob VARCHAR,
   module_doc VARCHAR, doc_hash BIGINT);
 CREATE TABLE IF NOT EXISTS decls(
   id BIGINT, repo VARCHAR, module VARCHAR, path VARCHAR, line INTEGER,
@@ -221,9 +221,11 @@ def _insert_decls(con: duckdb.DuckDBPyConnection, rows: list[DeclRow], next_id: 
     return next_id + len(rows)
 
 
-def _insert_files(con: duckdb.DuckDBPyConnection, rows: list[FileRow]) -> None:
+def _insert_files(con: duckdb.DuckDBPyConnection, rows: list[FileRow], next_id: int) -> None:
     cols: list[list[object]] = [list(c) for c in zip(*rows, strict=True)]
-    tbl = pa.Table.from_pydict(dict(zip(_FILE_COLS, cols, strict=True)))  # pyright: ignore[reportUnknownMemberType]
+    data: dict[str, list[object]] = {"id": list(range(next_id, next_id + len(rows)))}
+    data |= dict(zip(_FILE_COLS, cols, strict=True))
+    tbl = pa.Table.from_pydict(data)  # pyright: ignore[reportUnknownMemberType]
     con.register("file_batch", tbl)
     con.execute("INSERT INTO files BY NAME SELECT * FROM file_batch")
     con.unregister("file_batch")
@@ -247,6 +249,8 @@ def update_repo(
         con.unregister("stale")
     top = (_one(con, "SELECT max(id) FROM decls") or (None,))[0]
     next_id = 0 if top is None else int(str(top)) + 1
+    top_file = (_one(con, "SELECT max(id) FROM files") or (None,))[0]
+    next_file_id = 0 if top_file is None else int(str(top_file)) + 1
     jobs = [(name, root, p, blobs[p]) for p in fresh]
     decl_buf: list[DeclRow] = []
     file_buf: list[FileRow] = []
@@ -262,7 +266,7 @@ def update_repo(
         next_id = _insert_decls(con, decl_buf, next_id)
         n_decls += len(decl_buf)
     if file_buf:
-        _insert_files(con, file_buf)
+        _insert_files(con, file_buf, next_file_id)
     con.execute("DELETE FROM repos WHERE repo = ?", [name])
     con.execute(
         "INSERT INTO repos VALUES (?, ?, ?, ?, now())", [name, str(root), commit, len(blobs)]
@@ -353,7 +357,7 @@ def build_fts(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(
         "PRAGMA create_fts_index('decls', 'id', 'name_tokens', 'doc', 'statement', overwrite = 1)"
     )
-    con.execute("PRAGMA create_fts_index('files', 'module', 'module_doc', overwrite = 1)")
+    con.execute("PRAGMA create_fts_index('files', 'id', 'module_doc', overwrite = 1)")
     print(f"fts: rebuilt in {time.time() - t0:.0f}s", file=sys.stderr)
 
 
@@ -371,6 +375,9 @@ def build(cfg: Config, only: list[str] | None, workers: int) -> None:
     con.execute("INSTALL fts; LOAD fts")
     con.execute(SCHEMA)
     changed = False
+    if "id" not in {r[0] for r in con.execute("DESCRIBE files").fetchall()}:
+        con.execute("CREATE OR REPLACE TABLE files AS SELECT row_number() OVER () - 1 AS id, * FROM files")
+        changed = True
     with ProcessPoolExecutor(workers) as pool:
         for name, root in cfg.repos():
             if only and name not in only:
